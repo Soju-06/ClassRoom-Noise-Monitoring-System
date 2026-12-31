@@ -1,230 +1,60 @@
-# Setup Guide
+# Setup and migration
 
-This guide explains how to get the **ClassRoom Noise Monitoring System** running:
-Firebase → ESP32 firmware → Flutter app.
+Both Flutter clients require Firebase Authentication and signed staff roles. Both ESP32 sketches require an individual device account. Earlier builds will stop working when the new rules take effect.
 
-> Repository convention: the source files are stored with descriptive
-> extension-less names (`App`, `app new`, `ESP32 Code`, `hardware`,
-> `pubyamal old`, `pubyaml anit`) and are kept under those names. The embedded
-> credentials in the two ESP32 sketches are `YOUR_...` placeholders. When you
-> build the project, copy their **contents** into the appropriate files of a
-> fresh Flutter / Arduino project as described below.
+## 1. Secure the backend
 
----
+If you are reusing the original project, complete the [exposure checklist](../SECURITY.md) first. Use a dedicated Firebase project for this application. The included rules deny access to unrelated paths.
 
-## 1. Prerequisites
+1. Enable Email/Password sign-in in Firebase Authentication. Create a Cloud Firestore database and a Realtime Database in locked mode. Record the project ID and the exact RTDB URL.
+2. For an existing deployment, isolate it while migrating. Review and preserve any required non-sensitive data. Move staff to Firebase Authentication with fresh passwords, disable blocked accounts and remove the old `users` collection. Strip `block_*` and other personal fields from `system_settings/config`. Keep only the two numeric thresholds, or omit the document to use the defaults.
+3. Install Node.js 22 or 24 and JDK 21. From the repository root, install the locked tools and run the local [rules tests](../security/rules.test.mjs).
 
-| Tool | Version used by this project | Notes |
-| --- | --- | --- |
-| Flutter SDK | 3.38.x (stable channel) | includes Dart 3.x |
-| Android Studio / Android SDK | SDK 36, AGP 8.11.x | emulator or physical Android phone |
-| JDK | 21 (LTS) | AGP 8.11 supports JDK 17–24; JDK 25+ fails |
-| Arduino IDE | 2.x | with **esp32** board package by Espressif |
-| Firebase project | free Spark plan is enough | Realtime Database + Cloud Firestore |
-| Git | any recent | |
-
-### Hardware
-
-ESP32 DevKit, RC522 RFID reader + tag/card, sound sensor module (KY-037 or
-MAX4466), push button, 2 LEDs, 2 × 220 Ω resistors, breadboard and jumper wires.
-Wiring details: [HARDWARE.md](HARDWARE.md).
-
----
-
-## 2. Firebase configuration
-
-1. Create a Firebase project (or reuse the existing one configured in
-   `lib/firebase_options.dart` / `google-services.json`).
-2. **Realtime Database** — create a database and note its URL. The app and
-   firmware use this path:
-
-   ```text
-   classroom_status/
-     └── S6_CS_B/
-           ├── decibels          (number)
-           ├── isTeacherPresent  (boolean)
-           └── isUnlocked        (boolean)
-   ```
-
-3. **Cloud Firestore** — create a database and the collections described in
-   [DATABASE.md](DATABASE.md):
-
-   - `users/{autoId}` → `{ email, password, role }`
-   - `faculty/{autoId}` → `{ name, code }`
-   - `timetable/{Mon…Fri}` → `{ periods: [ { p, s, f } ] }`
-   - `management_alerts/{autoId}` → `{ room, level, timestamp }`
-   - `system_settings/config` → `{ alert2_thresh, alert3_thresh }`
-
-   Optional seed document:
-
-   ```json
-   // system_settings/config
-   {
-     "alert2_thresh": 60,
-     "alert3_thresh": 80
-   }
-   ```
-
-4. Download `google-services.json` for the Android package
-   `com.example.miniproject` and place it in `android/app/`.
-5. Generate `lib/firebase_options.dart`:
-
-   ```bash
-   dart pub global activate flutterfire_cli
-   flutterfire configure
-   ```
-
-   > The Flutter app imports `firebase_options.dart`, which is **not** included
-   > in the mini-project repository because it is generated per Firebase project.
-
----
-
-## 3. Run the Flutter app
-
-The latest app version is the file **`app new`** (with the live `fl_chart`
-graph, dynamic user management and configurable thresholds). `App` is the
-earlier version kept for reference.
-
-```bash
-# 1. Create a fresh Flutter project (any name)
-flutter create miniproject
-cd miniproject
-
-# 2. Replace the entry point with the app source
-#    (copy the CONTENTS of "app new" into lib/main.dart)
-#    Windows PowerShell:
-Copy-Item "path\to\ClassRoom-Noise-Monitoring-System\app new" "lib\main.dart"
-
-# 3. Add the dependencies from "pubyaml anit" to pubspec.yaml
+```sh
+npm ci --prefix security --ignore-scripts
+npm test --prefix security
 ```
 
-`pubspec.yaml` dependencies:
+The tests clear local emulator data for `demo-classroom`. The emulators use ports 8080 and 9000. Stop other instances first.
 
-```yaml
-dependencies:
-  flutter:
-    sdk: flutter
-  firebase_core: ^2.24.2
-  firebase_database: ^10.4.0
-  cloud_firestore: ^4.14.0
-  vibration: ^2.0.1
-  shared_preferences: ^2.2.2
-  flutter_local_notifications: ^17.0.0
-  timezone: ^0.9.2
-  fl_chart: ^0.69.0
+4. Review [the permissions table](DATABASE.md). Install the Firebase CLI and sign in. Replace `PROJECT_ID` with the intended project ID. Deploy only to the matching dedicated project after reviewing any existing rules. This replaces its default Firestore and RTDB policies.
+
+```sh
+firebase login
+firebase deploy --only firestore:rules,database --project PROJECT_ID
 ```
 
-Android project requirements:
+## 2. Provision identities
 
-- `android/app/google-services.json` present (step 2.4).
-- Google Services Gradle plugin enabled (FlutterFire CLI / `flutterfire configure` does this).
-- In `android/app/build.gradle.kts`, `flutter_local_notifications` needs core
-  library desugaring:
+Create each staff or board account under **Firebase Authentication → Users**. Use a different password for each and copy the exact Authentication UID. Verify the identity before assigning privileges. A new account has no classroom access until assigned a role.
 
-  ```kotlin
-  compileOptions {
-      isCoreLibraryDesugaringEnabled = true
-      sourceCompatibility = JavaVersion.VERSION_1_8
-      targetCompatibility = JavaVersion.VERSION_1_8
-  }
-  // dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.3") }
-  ```
+Use a trusted workstation with [Application Default Credentials](https://firebase.google.com/docs/admin/setup) authorized to administer Firebase Authentication. The Firebase CLI login alone does not configure ADC. Keep administrative credentials off devices and outside the repository.
 
-- `android/app/src/main/AndroidManifest.xml` permissions:
-  `INTERNET`, `VIBRATE` (notification permission is requested at runtime on Android 13+).
-- Use **JDK 21** for Gradle (`org.gradle.java.home` in `android/gradle.properties`
-  or `flutter config --jdk-dir <jdk21>` if your default Java is newer).
-
-Then:
-
-```bash
-flutter pub get
-flutter devices
-flutter run -d <device-id>        # emulator or USB-connected Android phone
+```sh
+node security/role.mjs PROJECT_ID STAFF_UID Teacher
+node security/role.mjs PROJECT_ID HEAD_UID HOD
+node security/role.mjs PROJECT_ID ADMIN_UID SuperAdmin
+node security/role.mjs PROJECT_ID BOARD_UID Device
 ```
 
-For the older `App` version, use the dependencies from `pubyamal old`
-(no `fl_chart`) and copy `App` to `lib/main.dart`.
+Run only the applicable commands, replacing the sample IDs. The helper sets `classroomRole` and sets `classroomRoom` to `S6_CS_B` for the board. It preserves unrelated claims and revokes refresh tokens. After a change, sign out and back in or restart the board. Existing ID tokens may still work until expiry. To withdraw access, run `node security/role.mjs PROJECT_ID AUTH_UID Remove` and disable the account in Authentication if it is no longer needed.
 
-### Demo login
+## 3. Run the Android app
 
-| Version | Login | Password | Role |
-| --- | --- | --- | --- |
-| `app new` (v2) | `[removed]` | `[removed]` | SuperAdmin fallback |
-| `app new` (v2) | any Firestore `users` document | its `[removed]` field | `Teacher` / `HOD` / `SuperAdmin` |
-| `App` (v1) | `[removed]` / `[removed]` / `[removed]` | `[removed]` | SuperAdmin / HOD / Teacher |
+Use a recent stable Flutter SDK (the source was analyzed with Flutter 3.50.4), Android SDK 37 or newer and the FlutterFire CLI. In a separate working directory, create an Android project with `flutter create --platforms=android classroom_monitor`.
 
-> ⚠️ These are demo credentials from the original academic project. Do not
-> use them in a real deployment — see [SECURITY.md](../SECURITY.md).
+1. In the generated project, replace `lib/main.dart` with [app new](../app%20new). Merge the dependencies from [pubyaml anit](../pubyaml%20anit) into the generated `pubspec.yaml`, keeping its other sections. For the earlier dashboard use [App](../App) with [pubyamal old](../pubyamal%20old).
+2. Run `flutter pub get` and `flutterfire configure --project=PROJECT_ID --platforms=android`. Confirm that `lib/firebase_options.dart` points to the correct RTDB instance. Keep generated configuration private.
+3. Use `compileSdk` 37 or higher. Enable core library desugaring in `android/app/build.gradle.kts` by adding `isCoreLibraryDesugaringEnabled = true` inside `android.compileOptions` and `coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")` inside `dependencies`. Follow the [notification plugin setup](https://pub.dev/packages/flutter_local_notifications) for the chosen toolchain.
+4. Include `android.permission.INTERNET` and `android.permission.VIBRATE` in the Android manifest. Run `flutter run`, allow notifications and sign in with a provisioned staff email. If using a previous installation, clear its app data first to remove cached legacy records.
 
----
+## 4. Flash the ESP32
 
-## 4. Flash the ESP32 firmware
+1. Install the Espressif ESP32 board support, MFRC522 and the Mobizt **Firebase Arduino Client Library for ESP8266 and ESP32** (`Firebase_ESP_Client.h`). Use the [wiring guide](HARDWARE.md) and select the correct board and port.
+2. In a separate sketch directory, copy [hardware](../hardware) to `hardware/hardware.ino`. The alternative [ESP32 Code](../ESP32%20Code) writes on every loop. Prefer the rate-limited sketch.
+3. Copy [secrets.example.h](../secrets.example.h) beside the sketch as `secrets.h`. Fill in the Wi-Fi settings, Firebase Web API key, exact RTDB URL and that board's Auth email and password. Never use staff credentials, service account keys or a database secret.
+4. Upload and open Serial Monitor at 115200 baud. Check the RTDB fields in [the data model](DATABASE.md). If no data appears, check sign-in, the board claims, API restrictions, network connection and rules deployment.
 
-Two sketches are provided:
+## 5. Verify the deployment
 
-| File | Notes |
-| --- | --- |
-| `hardware` | **Recommended.** Same as `ESP32 Code` plus a 1-second rate limiter so the Realtime Database writes at most once per second. |
-| `ESP32 Code` | Earlier version that writes on every loop iteration. |
-
-Arduino IDE steps:
-
-1. Create a folder `hardware/` and save the contents of the file `hardware` as
-   `hardware/hardware.ino` (Arduino requires the sketch name to match its folder).
-2. Install the libraries (Library Manager):
-   - **MFRC522** by GithubCommunity
-   - **Firebase Arduino Client Library for ESP8266 and ESP32** by mobizt
-     (also installs/needs **ArduinoJson**)
-3. Select board **ESP32 Dev Module** (or your specific ESP32 variant) and the
-   correct COM/tty port.
-4. Replace the placeholders at the top of the sketch with your own values:
-   - `WIFI_SSID` → `YOUR_WIFI_SSID`
-   - `WIFI_PASSWORD` → `YOUR_WIFI_PASSWORD`
-   - `API_KEY` → `YOUR_FIREBASE_WEB_API_KEY`
-   - `DATABASE_URL` → `https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com/`
-   - `PROJECT_ID` → `YOUR_PROJECT_ID`
-   - `legacy_token` → `YOUR_RTDB_LEGACY_TOKEN`
-   Prefer keeping them in an untracked `secrets.h` (e.g. `#include "secrets.h"`)
-   so real values are never committed.
-5. Wire the components per [HARDWARE.md](HARDWARE.md), connect the board via USB,
-   then **Upload**.
-6. Open Serial Monitor at **115200 baud**. You should see `WiFi Connected!`,
-   `--- RTDB SYSTEM ACTIVE ---` and lines like `dB: 47 | RTDB: SUCCESS`.
-
-> The credentials that were originally in the sketches were replaced with
-> placeholders in the current files, but the old values remain in the public git
-> history. **Rotate them** (legacy database token, Wi-Fi password, API key) before
-> flashing anything real — see [SECURITY.md](../SECURITY.md).
-
----
-
-## 5. First-run checklist
-
-- [ ] Serial monitor shows `dB: … | RTDB: SUCCESS` at ~1 Hz.
-- [ ] Realtime Database shows `classroom_status/S6_CS_B/decibels` updating.
-- [ ] Tapping the RFID card sets `isTeacherPresent = true` and `isUnlocked = true`,
-      and pulses the RFID LED.
-- [ ] Pressing the button sets both flags to `false`.
-- [ ] Clapping/loud noise raises the dB value, lights the local LED at ≥ 55 dB.
-- [ ] App logs in, shows the live dB value and the 30-point graph moves.
-- [ ] With role **Teacher**, going above `alert2_thresh` (default 60 dB) vibrates
-      the phone and shows a **CRITICAL ALERT** notification.
-- [ ] Above `alert3_thresh` (default 80 dB), Teacher/HOD/SuperAdmin receive a
-      **SEVERE ALERT** notification and a row appears in **Recent Alerts**.
-
----
-
-## 6. Troubleshooting
-
-| Symptom | Likely cause / fix |
-| --- | --- |
-| Gradle fails with a bare version number (e.g. `25.0.4`) | Use JDK 21 (`org.gradle.java.home` in `android/gradle.properties`). |
-| `Target of URI doesn't exist: 'firebase_options.dart'` | Run `flutterfire configure` or copy the generated file into `lib/`. |
-| App stuck at login / "Invalid Credentials" | Check `users` documents or the `[removed]` / `[removed]` fallback; ensure Firestore rules allow reads for your test. |
-| Dashboard shows `0 dB` | ESP32 offline or wrong RTDB path; verify `classroom_status/S6_CS_B/decibels` in Firebase Console. |
-| No vibration | Role must be `Teacher`; test device needs a vibration motor; Android battery saver may suppress it. |
-| No notifications | Grant notification permission (Android 13+); check that the room is not unlocked and not in break time. |
-| RFID not detected | RC522 must be powered from **3.3 V**; verify SPI pins (SCK 9, MISO 5, MOSI 6, SS 8, RST 20). |
-| `RTDB: FAIL` in Serial Monitor | Wrong `DATABASE_URL` / expired `legacy_token` / Wi-Fi not connected. |
-| Flutter app can't reach Firebase on emulator | Emulator needs internet; check API key restrictions and that the device clock is correct. |
+Check that an unassigned account cannot see the dashboard. A Teacher can edit periods, an HOD can also maintain faculty, and a SuperAdmin can adjust notification thresholds. Verify an RFID tap mutes alerts and the button resumes them. Check the Firebase console for rejected writes and unexpected activity. Keep all production data out of tests.

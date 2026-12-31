@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function hasRole(roles) {
+      return request.auth != null &&
+        request.auth.token.get('classroomRole', '') in roles;
+    }
+    function staff() {
+      return hasRole(['Teacher', 'HOD', 'SuperAdmin']);
+    }
+    function threshold(value) {
+      return value is number && value >= 40 && value <= 110;
+    }
+    // No client access to legacy users, role assignment or unlisted paths.
+    match /system_settings/config {
+      allow get: if staff();
+      allow create, update: if hasRole(['SuperAdmin']) &&
+        request.resource.data.keys().hasOnly(['alert2_thresh', 'alert3_thresh']) &&
+        threshold(request.resource.data.get('alert2_thresh', 60)) &&
+        threshold(request.resource.data.get('alert3_thresh', 80));
+    }
+    match /management_alerts/{id} {
+      allow read: if staff();
+      allow create: if staff() &&
+        request.resource.data.keys().hasOnly(['room', 'level', 'timestamp']) &&
+        request.resource.data.room == 'S6 CS B' &&
+        request.resource.data.level is int &&
+        request.resource.data.level >= 80 && request.resource.data.level <= 100 &&
+        request.resource.data.timestamp == request.time;
+    }
+    match /faculty/{id} {
+      allow read: if staff();
+      allow create: if hasRole(['HOD']) &&
+        request.resource.data.keys().hasOnly(['name', 'code']) &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 120 &&
+        request.resource.data.code is string && request.resource.data.code.size() <= 32;
+      allow delete: if hasRole(['HOD']);
+    }
+    match /timetable/{day} {
+      allow get: if staff();
+      allow create, update: if hasRole(['Teacher', 'HOD']) &&
+        day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] &&
+        request.resource.data.keys().hasOnly(['periods']) &&
+        request.resource.data.periods is list &&
+        request.resource.data.periods.size() <= 24;
+    }
+  }
+}

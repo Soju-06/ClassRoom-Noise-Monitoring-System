@@ -4,7 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:vibration/vibration.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:fl_chart/fl_chart.dart'; // REQUIRED: flutter pub add fl_chart
 import 'dart:async';
@@ -17,22 +17,21 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  const AndroidInitializationSettings initializationSettingsAndroid =
-  AndroidInitializationSettings('@mipmap/ic_launcher');
-  const InitializationSettings initializationSettings =
-  InitializationSettings(android: initializationSettingsAndroid);
+  const AndroidInitializationSettings initializationSettingsAndroid = AndroidInitializationSettings(
+    '@mipmap/ic_launcher',
+  );
+  const InitializationSettings initializationSettings = InitializationSettings(
+    android: initializationSettingsAndroid,
+  );
 
-  await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+  await flutterLocalNotificationsPlugin.initialize(settings: initializationSettings);
 
   await flutterLocalNotificationsPlugin
       .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
       ?.requestNotificationsPermission();
 
-  _setupBackgroundNotificationListener();
-
-  final prefs = await SharedPreferences.getInstance();
-  final String? savedRole = prefs.getString('userRole');
-  runApp(NoiseMonitorApp(initialRole: savedRole));
+  FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: false);
+  runApp(const NoiseMonitorApp());
 }
 
 bool _isBreakTime() {
@@ -51,51 +50,15 @@ Future<void> _sendNotification(String title, String body) async {
   );
   const NotificationDetails platformDetails = NotificationDetails(android: androidDetails);
   await flutterLocalNotificationsPlugin.show(
-      DateTime.now().millisecond, title, body, platformDetails);
-}
-
-void _setupBackgroundNotificationListener() {
-  double dynamicA2 = 60.0;
-  double dynamicA3 = 80.0;
-
-  FirebaseFirestore.instance
-      .collection('system_settings')
-      .doc('config')
-      .snapshots()
-      .listen((doc) {
-    if (doc.exists) {
-      dynamicA2 = (doc.data()?['alert2_thresh'] ?? 60.0).toDouble();
-      dynamicA3 = (doc.data()?['alert3_thresh'] ?? 80.0).toDouble();
-    }
-  });
-
-  FirebaseDatabase.instance.ref('classroom_status/S6_CS_B').onValue.listen((event) async {
-    if (event.snapshot.value == null) return;
-    final Map data = event.snapshot.value as Map;
-
-    int db = (data['decibels'] ?? 0).toInt();
-    bool isUnlocked = data['isUnlocked'] ?? false;
-
-    if (isUnlocked || _isBreakTime() || db <= 0) return;
-
-    final prefs = await SharedPreferences.getInstance();
-    String role = prefs.getString('userRole') ?? "";
-
-    if (db >= dynamicA3) {
-      if (role == "Teacher" || role == "HOD" || role == "SuperAdmin") {
-        _sendNotification("SEVERE ALERT 🚨", "Extreme noise violation: $db dB in S6 CS B");
-      }
-    } else if (db >= dynamicA2) {
-      if (role == "Teacher") {
-        _sendNotification("CRITICAL ALERT ⚠️", "Noise level exceeded: $db dB");
-      }
-    }
-  });
+    id: DateTime.now().millisecond,
+    title: title,
+    body: body,
+    notificationDetails: platformDetails,
+  );
 }
 
 class NoiseMonitorApp extends StatelessWidget {
-  final String? initialRole;
-  const NoiseMonitorApp({super.key, this.initialRole});
+  const NoiseMonitorApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -106,8 +69,59 @@ class NoiseMonitorApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           themeMode: mode,
           theme: ThemeData(useMaterial3: true, colorSchemeSeed: const Color(0xFF5369E4)),
-          darkTheme: ThemeData(useMaterial3: true, brightness: Brightness.dark, colorSchemeSeed: const Color(0xFF5369E4)),
-          home: initialRole != null ? AllInOneHomePage(userRole: initialRole!) : const LoginPage(),
+          darkTheme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            colorSchemeSeed: const Color(0xFF5369E4),
+          ),
+          home: const SessionGate(),
+        );
+      },
+    );
+  }
+}
+
+// Only a trusted administrator can assign the classroomRole custom claim.
+class SessionGate extends StatelessWidget {
+  const SessionGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.idTokenChanges(),
+      builder: (context, session) {
+        if (session.connectionState == ConnectionState.waiting) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final user = session.data;
+        if (user == null || session.hasError) return const LoginPage();
+
+        return FutureBuilder<IdTokenResult>(
+          key: ValueKey(user.uid),
+          future: user.getIdTokenResult(),
+          builder: (context, token) {
+            if (token.connectionState != ConnectionState.done) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            final role = token.data?.claims?['classroomRole'];
+            if (token.hasError || role is! String || !const {'Teacher', 'HOD', 'SuperAdmin'}.contains(role)) {
+              return Scaffold(
+                body: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('No classroom access. Contact your administrator.'),
+                      TextButton(
+                        onPressed: () => FirebaseAuth.instance.signOut(),
+                        child: const Text('Sign out'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            return AllInOneHomePage(key: ValueKey(role), userRole: role);
+          },
         );
       },
     );
@@ -126,50 +140,42 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
-  void _login() async {
+  Future<void> _login() async {
+    if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
-      final configDoc = await FirebaseFirestore.instance.collection('system_settings').doc('config').get();
-      bool isBlocked = configDoc.data()?['block_${_emailController.text.trim()}'] ?? false;
-
-      if (isBlocked) {
-        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Access Blocked")));
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+      );
+    } on FirebaseAuthException {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Sign-in failed. Check your details and connection.')));
+      }
+    } finally {
+      if (mounted) {
+        _passwordController.clear();
         setState(() => _isLoading = false);
-        return;
       }
-
-      String role = "";
-      
-      {
-        // Dynamic fetch from 'users' collection
-        var userDocs = await FirebaseFirestore.instance.collection('users')
-            .where('email', isEqualTo: _emailController.text.trim())
-            .where('password', isEqualTo: _passwordController.text)
-            .get();
-
-        if (userDocs.docs.isNotEmpty) {
-          role = userDocs.docs.first.data()['role'] ?? "";
-        }
-      }
-
-      if (role.isNotEmpty) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('userRole', role);
-        if(mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => AllInOneHomePage(userRole: role)));
-      } else {
-        if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Invalid Credentials")));
-      }
-    } catch (e) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e")));
     }
-    if(mounted) setState(() => _isLoading = false);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF5369E4), Color(0xFF2E3B8E)])),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFF5369E4), Color(0xFF2E3B8E)]),
+        ),
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(30.0),
@@ -180,13 +186,27 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.settings_input_antenna_rounded, size: 70, color: Color(0xFF5369E4)),
-                    const Text("ClassRoom Monitor", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                    TextField(controller: _emailController, decoration: const InputDecoration(labelText: 'Faculty Email / ID')),
-                    TextField(controller: _passwordController, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+                    const Text(
+                      "ClassRoom Monitor",
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    ),
+                    TextField(
+                      controller: _emailController,
+                      decoration: const InputDecoration(labelText: 'Faculty Email'),
+                    ),
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Password'),
+                    ),
                     const SizedBox(height: 30),
-                    SizedBox(width: double.infinity, child: ElevatedButton(
-                      onPressed: _isLoading ? null : _login, 
-                      child: _isLoading ? const CircularProgressIndicator() : const Text("ENTER DASHBOARD"))),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: _isLoading ? null : _login,
+                        child: _isLoading ? const CircularProgressIndicator() : const Text("ENTER DASHBOARD"),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -207,6 +227,61 @@ class AllInOneHomePage extends StatefulWidget {
 }
 
 class _AllInOneHomePageState extends State<AllInOneHomePage> {
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _settings;
+  StreamSubscription<DatabaseEvent>? _room;
+
+  @override
+  void dispose() {
+    _settings?.cancel();
+    _room?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final role = widget.userRole;
+    double dynamicA2 = 60.0;
+    double dynamicA3 = 80.0;
+
+    _settings = FirebaseFirestore.instance.collection('system_settings').doc('config').snapshots().listen((
+      doc,
+    ) {
+      if (doc.exists) {
+        dynamicA2 = (doc.data()?['alert2_thresh'] ?? 60.0).toDouble();
+        dynamicA3 = (doc.data()?['alert3_thresh'] ?? 80.0).toDouble();
+      }
+    }, onError: _accessError);
+
+    _room = FirebaseDatabase.instance.ref('classroom_status/S6_CS_B').onValue.listen((event) async {
+      if (!mounted || event.snapshot.value == null) return;
+      final Map data = event.snapshot.value as Map;
+
+      int db = (data['decibels'] ?? 0).toInt();
+      bool isUnlocked = data['isUnlocked'] ?? false;
+
+      if (isUnlocked || _isBreakTime() || db <= 0) return;
+
+      if (db >= dynamicA3) {
+        if (role == "Teacher" || role == "HOD" || role == "SuperAdmin") {
+          _sendNotification("SEVERE ALERT 🚨", "Extreme noise violation: $db dB in S6 CS B");
+        }
+      } else if (db >= dynamicA2) {
+        if (role == "Teacher") {
+          _sendNotification("CRITICAL ALERT ⚠️", "Noise level exceeded: $db dB");
+        }
+      }
+    }, onError: _accessError);
+  }
+
+  void _accessError(Object error) {
+    if (mounted &&
+        error is FirebaseException &&
+        error.code.toLowerCase().replaceAll('_', '-') == 'permission-denied') {
+      FirebaseAuth.instance.signOut();
+    }
+  }
+
   String _currentView = "Dashboard";
 
   @override
@@ -217,22 +292,60 @@ class _AllInOneHomePageState extends State<AllInOneHomePage> {
         child: Column(
           children: [
             UserAccountsDrawerHeader(
-                decoration: const BoxDecoration(color: Color(0xFF5369E4)),
-                accountName: Text(widget.userRole),
-                accountEmail: const Text("VJCET CS Dept")
+              decoration: const BoxDecoration(color: Color(0xFF5369E4)),
+              accountName: Text(widget.userRole),
+              accountEmail: const Text("VJCET CS Dept"),
             ),
-            ListTile(leading: const Icon(Icons.dashboard_outlined), title: const Text('Live Monitoring'), onTap: () { Navigator.pop(context); setState(() => _currentView = "Dashboard"); }),
-            ListTile(leading: const Icon(Icons.notifications_none, color: Colors.orange), title: const Text('Recent Alerts'), onTap: () { Navigator.pop(context); setState(() => _currentView = "Alerts"); }),
-            ListTile(leading: const Icon(Icons.calendar_today_outlined), title: const Text('Weekly Timetable'), onTap: () { Navigator.pop(context); setState(() => _currentView = "Timetable"); }),
-            ListTile(leading: const Icon(Icons.person_search_outlined), title: const Text('Faculty Directory'), onTap: () { Navigator.pop(context); setState(() => _currentView = "Teachers"); }),
+            ListTile(
+              leading: const Icon(Icons.dashboard_outlined),
+              title: const Text('Live Monitoring'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentView = "Dashboard");
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.notifications_none, color: Colors.orange),
+              title: const Text('Recent Alerts'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentView = "Alerts");
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_today_outlined),
+              title: const Text('Weekly Timetable'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentView = "Timetable");
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_search_outlined),
+              title: const Text('Faculty Directory'),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _currentView = "Teachers");
+              },
+            ),
             if (widget.userRole == "SuperAdmin")
-              ListTile(leading: const Icon(Icons.admin_panel_settings_outlined, color: Colors.purple), title: const Text('System Control'), onTap: () { Navigator.pop(context); setState(() => _currentView = "Control"); }),
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined, color: Colors.purple),
+                title: const Text('System Control'),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() => _currentView = "Control");
+                },
+              ),
             const Spacer(),
-            ListTile(leading: const Icon(Icons.logout, color: Colors.red), title: const Text('Logout'), onTap: () async {
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove('userRole');
-              if(mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPage()));
-            }),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('Logout'),
+              onTap: () async {
+                Navigator.pop(context);
+                await FirebaseAuth.instance.signOut();
+              },
+            ),
           ],
         ),
       ),
@@ -242,11 +355,16 @@ class _AllInOneHomePageState extends State<AllInOneHomePage> {
 
   Widget _buildBody() {
     switch (_currentView) {
-      case "Timetable": return TimetableWidget(userRole: widget.userRole);
-      case "Teachers": return TeachersListWidget(userRole: widget.userRole);
-      case "Alerts": return const AlertsPage();
-      case "Control": return const AdminControlWidget();
-      default: return NoiseAlertDashboard(userRole: widget.userRole);
+      case "Timetable":
+        return TimetableWidget(userRole: widget.userRole);
+      case "Teachers":
+        return TeachersListWidget(userRole: widget.userRole);
+      case "Alerts":
+        return const AlertsPage();
+      case "Control" when widget.userRole == "SuperAdmin":
+        return const AdminControlWidget();
+      default:
+        return NoiseAlertDashboard(userRole: widget.userRole);
     }
   }
 }
@@ -265,7 +383,7 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
   int _db = 0;
   bool _isUnlocked = false;
   bool _isPresent = false;
-  
+
   final List<FlSpot> _dataPoints = [];
   double _timeCounter = 0;
 
@@ -274,28 +392,37 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
     super.initState();
     // Fill initial line to avoid empty chart crashes
     for (int i = 0; i < 30; i++) {
-        _dataPoints.add(FlSpot(i.toDouble(), 0));
+      _dataPoints.add(FlSpot(i.toDouble(), 0));
     }
     _timeCounter = 30.0;
 
-    _sub = FirebaseDatabase.instance.ref('classroom_status/S6_CS_B').onValue.listen((event) {
-      if (!mounted) return;
-      if (event.snapshot.value == null) return;
-      final Map data = event.snapshot.value as Map;
-      int db = (data['decibels'] ?? 0).toInt();
-      
-      setState(() {
-         _db = db;
-         _isUnlocked = data['isUnlocked'] ?? false;
-         _isPresent = data['isTeacherPresent'] ?? false;
-         
-         // Graph Sliding Window Logic
-         _dataPoints.add(FlSpot(_timeCounter, db.toDouble()));
-         _dataPoints.removeAt(0);
-         _timeCounter += 1;
-      });
-      _runInAppLogic(db, _isUnlocked);
-    });
+    _sub = FirebaseDatabase.instance
+        .ref('classroom_status/S6_CS_B')
+        .onValue
+        .listen(
+          (event) {
+            if (!mounted) return;
+            if (event.snapshot.value == null) return;
+            final Map data = event.snapshot.value as Map;
+            int db = (data['decibels'] ?? 0).toInt();
+
+            setState(() {
+              _db = db;
+              _isUnlocked = data['isUnlocked'] ?? false;
+              _isPresent = data['isTeacherPresent'] ?? false;
+
+              // Graph Sliding Window Logic
+              _dataPoints.add(FlSpot(_timeCounter, db.toDouble()));
+              _dataPoints.removeAt(0);
+              _timeCounter += 1;
+            });
+            _runInAppLogic(db, _isUnlocked);
+          },
+          onError: (Object error) {
+            if (mounted && error is FirebaseException && error.code == "permission-denied")
+              FirebaseAuth.instance.signOut();
+          },
+        );
   }
 
   @override
@@ -311,7 +438,9 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
     }
     if (db >= 80) {
       FirebaseFirestore.instance.collection('management_alerts').add({
-        'room': 'S6 CS B', 'level': db, 'timestamp': FieldValue.serverTimestamp(),
+        'room': 'S6 CS B',
+        'level': db,
+        'timestamp': FieldValue.serverTimestamp(),
       });
     }
   }
@@ -324,22 +453,25 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
           flex: 4,
           child: Center(
             child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_isBreakTime()) const Chip(label: Text("BREAK TIME - PAUSED"), backgroundColor: Colors.orangeAccent),
-                  const Icon(Icons.graphic_eq, size: 40, color: Colors.blueGrey),
-                  Text("$_db dB",
-                      style: TextStyle(
-                          fontSize: 100,
-                          fontWeight: FontWeight.bold,
-                          color: _isUnlocked ? Colors.grey : (_db >= 60 ? Colors.red : const Color(0xFF5369E4))
-                      )),
-                  Chip(
-                    backgroundColor: _isPresent ? Colors.green.shade100 : Colors.red.shade100,
-                    label: Text(_isPresent ? "FACULTY PRESENT" : "ROOM UNSUPERVISED"),
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_isBreakTime())
+                  const Chip(label: Text("BREAK TIME - PAUSED"), backgroundColor: Colors.orangeAccent),
+                const Icon(Icons.graphic_eq, size: 40, color: Colors.blueGrey),
+                Text(
+                  "$_db dB",
+                  style: TextStyle(
+                    fontSize: 100,
+                    fontWeight: FontWeight.bold,
+                    color: _isUnlocked ? Colors.grey : (_db >= 60 ? Colors.red : const Color(0xFF5369E4)),
                   ),
-                  if (_isUnlocked) const Text("Alerts Muted by RFID", style: TextStyle(color: Colors.grey)),
-                ]
+                ),
+                Chip(
+                  backgroundColor: _isPresent ? Colors.green.shade100 : Colors.red.shade100,
+                  label: Text(_isPresent ? "FACULTY PRESENT" : "ROOM UNSUPERVISED"),
+                ),
+                if (_isUnlocked) const Text("Alerts Muted by RFID", style: TextStyle(color: Colors.grey)),
+              ],
             ),
           ),
         ),
@@ -366,7 +498,7 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
                     barWidth: 3,
                     isStrokeCapRound: true,
                     dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(show: true, color: Colors.blueAccent.withOpacity(0.2)),
+                    belowBarData: BarAreaData(show: true, color: Colors.blueAccent.withValues(alpha: 0.2)),
                   ),
                 ],
                 titlesData: const FlTitlesData(
@@ -379,7 +511,7 @@ class _NoiseAlertDashboardState extends State<NoiseAlertDashboard> {
               ),
             ),
           ),
-        )
+        ),
       ],
     );
   }
@@ -402,23 +534,30 @@ class AlertsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance.collection('management_alerts').orderBy('timestamp', descending: true).limit(20).snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('management_alerts')
+          .orderBy('timestamp', descending: true)
+          .limit(20)
+          .snapshots(),
       builder: (context, snap) {
         if (!snap.hasData) return const Center(child: CircularProgressIndicator());
         return ListView.builder(
-            itemCount: snap.data!.docs.length,
-            itemBuilder: (c, i) {
-              var data = snap.data!.docs[i].data() as Map<String, dynamic>;
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: ListTile(
-                  leading: const Icon(Icons.warning, color: Colors.red),
-                  title: Text("High Noise: ${data['level']} dB", style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text("Room: ${data['room']}\nTime: ${_formatDateTime(data['timestamp'])}"),
-                  isThreeLine: true,
+          itemCount: snap.data!.docs.length,
+          itemBuilder: (c, i) {
+            var data = snap.data!.docs[i].data() as Map<String, dynamic>;
+            return Card(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: ListTile(
+                leading: const Icon(Icons.warning, color: Colors.red),
+                title: Text(
+                  "High Noise: ${data['level']} dB",
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-              );
-            }
+                subtitle: Text("Room: ${data['room']}\nTime: ${_formatDateTime(data['timestamp'])}"),
+                isThreeLine: true,
+              ),
+            );
+          },
         );
       },
     );
@@ -434,28 +573,43 @@ class TimetableWidget extends StatelessWidget {
     final pc = TextEditingController();
     final sc = TextEditingController();
     final fc = TextEditingController();
-    showDialog(context: context, builder: (context) => AlertDialog(
-      title: Text("Add Period for $dayId"),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(controller: pc, decoration: const InputDecoration(labelText: "Period (e.g. 1)")),
-          TextField(controller: sc, decoration: const InputDecoration(labelText: "Subject")),
-          TextField(controller: fc, decoration: const InputDecoration(labelText: "Faculty Name")),
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("Add Period for $dayId"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: pc,
+              decoration: const InputDecoration(labelText: "Period (e.g. 1)"),
+            ),
+            TextField(
+              controller: sc,
+              decoration: const InputDecoration(labelText: "Subject"),
+            ),
+            TextField(
+              controller: fc,
+              decoration: const InputDecoration(labelText: "Faculty Name"),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+          TextButton(
+            onPressed: () {
+              FirebaseFirestore.instance.collection('timetable').doc(dayId).set({
+                'periods': FieldValue.arrayUnion([
+                  {'p': pc.text, 's': sc.text, 'f': fc.text},
+                ]),
+              }, SetOptions(merge: true));
+              Navigator.pop(context);
+            },
+            child: const Text("SAVE"),
+          ),
         ],
       ),
-      actions: [
-        TextButton(onPressed: ()=>Navigator.pop(context), child: const Text("CANCEL")),
-        TextButton(onPressed: () {
-          FirebaseFirestore.instance.collection('timetable').doc(dayId).set({
-            'periods': FieldValue.arrayUnion([
-              {'p': pc.text, 's': sc.text, 'f': fc.text}
-            ])
-          }, SetOptions(merge: true));
-          Navigator.pop(context);
-        }, child: const Text("SAVE")),
-      ]
-    ));
+    );
   }
 
   @override
@@ -469,7 +623,13 @@ class TimetableWidget extends StatelessWidget {
           const TabBar(
             isScrollable: true,
             labelColor: Color(0xFF5369E4),
-            tabs: [Tab(text: "Mon"), Tab(text: "Tue"), Tab(text: "Wed"), Tab(text: "Thu"), Tab(text: "Fri")],
+            tabs: [
+              Tab(text: "Mon"),
+              Tab(text: "Tue"),
+              Tab(text: "Wed"),
+              Tab(text: "Thu"),
+              Tab(text: "Fri"),
+            ],
           ),
           Expanded(
             child: TabBarView(
@@ -477,42 +637,59 @@ class TimetableWidget extends StatelessWidget {
                 return StreamBuilder<DocumentSnapshot>(
                   stream: FirebaseFirestore.instance.collection('timetable').doc(day).snapshots(),
                   builder: (context, snapshot) {
-                     if(!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                     List periods = [];
-                     if(snapshot.data!.exists) {
-                       periods = (snapshot.data!.data() as Map)['periods'] ?? [];
-                     }
+                    if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                    List periods = [];
+                    if (snapshot.data!.exists) {
+                      periods = (snapshot.data!.data() as Map)['periods'] ?? [];
+                    }
 
-                     return Scaffold(
-                        body: ListView.builder(
-                          itemCount: periods.length,
-                          padding: const EdgeInsets.all(10),
-                          itemBuilder: (context, index) {
-                            var p = periods[index];
-                            return Dismissible(
-                              key: UniqueKey(),
-                              direction: canEdit ? DismissDirection.endToStart : DismissDirection.none,
-                              background: Container(color: Colors.red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete, color: Colors.white)),
-                              onDismissed: (dir) {
-                                FirebaseFirestore.instance.collection('timetable').doc(day).update({
-                                  'periods': FieldValue.arrayRemove([p])
-                                });
-                              },
-                              child: Card(
-                                child: ListTile(
-                                  leading: CircleAvatar(backgroundColor: const Color(0xFF5369E4), child: Text(p['p'].toString(), style: const TextStyle(color: Colors.white, fontSize: 12))),
-                                  title: Text(p['s'].toString(), style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  subtitle: Text("Faculty: ${p['f']}"),
+                    return Scaffold(
+                      body: ListView.builder(
+                        itemCount: periods.length,
+                        padding: const EdgeInsets.all(10),
+                        itemBuilder: (context, index) {
+                          var p = periods[index];
+                          return Dismissible(
+                            key: UniqueKey(),
+                            direction: canEdit ? DismissDirection.endToStart : DismissDirection.none,
+                            background: Container(
+                              color: Colors.red,
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 20),
+                              child: const Icon(Icons.delete, color: Colors.white),
+                            ),
+                            onDismissed: (dir) {
+                              FirebaseFirestore.instance.collection('timetable').doc(day).update({
+                                'periods': FieldValue.arrayRemove([p]),
+                              });
+                            },
+                            child: Card(
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: const Color(0xFF5369E4),
+                                  child: Text(
+                                    p['p'].toString(),
+                                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                                  ),
                                 ),
-                              )
-                            );
-                          }
-                        ),
-                        floatingActionButton: canEdit 
-                          ? FloatingActionButton(onPressed: () => _addPeriodDialog(context, day), child: const Icon(Icons.add)) 
+                                title: Text(
+                                  p['s'].toString(),
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                subtitle: Text("Faculty: ${p['f']}"),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      floatingActionButton: canEdit
+                          ? FloatingActionButton(
+                              onPressed: () => _addPeriodDialog(context, day),
+                              child: const Icon(Icons.add),
+                            )
                           : null,
-                     );
-                  }
+                    );
+                  },
                 );
               }).toList(),
             ),
@@ -531,25 +708,35 @@ class TeachersListWidget extends StatelessWidget {
   void _addFacultyDialog(BuildContext context) {
     final nC = TextEditingController();
     final cC = TextEditingController();
-    showDialog(context: context, builder: (context) => AlertDialog(
-      title: const Text("Add New Faculty"),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(controller: nC, decoration: const InputDecoration(labelText: "Full Name")),
-          TextField(controller: cC, decoration: const InputDecoration(labelText: "Short Code (e.g. AG)")),
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Add New Faculty"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nC,
+              decoration: const InputDecoration(labelText: "Full Name"),
+            ),
+            TextField(
+              controller: cC,
+              decoration: const InputDecoration(labelText: "Short Code (e.g. AG)"),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+          TextButton(
+            onPressed: () {
+              FirebaseFirestore.instance.collection('faculty').add({'name': nC.text, 'code': cC.text});
+              Navigator.pop(context);
+            },
+            child: const Text("ADD"),
+          ),
         ],
       ),
-      actions: [
-        TextButton(onPressed: ()=>Navigator.pop(context), child: const Text("CANCEL")),
-        TextButton(onPressed: () {
-          FirebaseFirestore.instance.collection('faculty').add({
-            'name': nC.text, 'code': cC.text
-          });
-          Navigator.pop(context);
-        }, child: const Text("ADD")),
-      ]
-    ));
+    );
   }
 
   @override
@@ -565,29 +752,39 @@ class TeachersListWidget extends StatelessWidget {
             itemBuilder: (context, index) {
               var data = snap.data!.docs[index].data() as Map<String, dynamic>;
               String docId = snap.data!.docs[index].id;
-              
+
               return Card(
                 child: ListTile(
-                  leading: CircleAvatar(backgroundColor: Colors.indigo.shade100, child: Text(data['code'] ?? 'NA')),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.indigo.shade100,
+                    child: Text(data['code'] ?? 'NA'),
+                  ),
                   title: Text(data['name'] ?? '', style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text("VJCET Computer Science Dept"),
-                  trailing: userRole == "HOD" ? IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () => FirebaseFirestore.instance.collection('faculty').doc(docId).delete(),
-                  ) : null,
+                  trailing: userRole == "HOD"
+                      ? IconButton(
+                          icon: const Icon(Icons.delete, color: Colors.red),
+                          onPressed: () =>
+                              FirebaseFirestore.instance.collection('faculty').doc(docId).delete(),
+                        )
+                      : null,
                 ),
               );
-            }
+            },
           );
-        }
+        },
       ),
-      floatingActionButton: userRole == "HOD" ? 
-        FloatingActionButton(onPressed: ()=>_addFacultyDialog(context), child: const Icon(Icons.person_add)) : null,
+      floatingActionButton: userRole == "HOD"
+          ? FloatingActionButton(
+              onPressed: () => _addFacultyDialog(context),
+              child: const Icon(Icons.person_add),
+            )
+          : null,
     );
   }
 }
 
-// --- 7. ADMIN CONTROL (Thresholds + User Management) ---
+// --- 7. ADMIN CONTROL (Thresholds) ---
 class AdminControlWidget extends StatelessWidget {
   const AdminControlWidget({super.key});
 
@@ -604,7 +801,7 @@ class AdminControlWidget extends StatelessWidget {
             var data = snapshot.data!.data() as Map<String, dynamic>? ?? {};
             double a2 = (data['alert2_thresh'] ?? 60.0).toDouble();
             double a3 = (data['alert3_thresh'] ?? 80.0).toDouble();
-            
+
             return Column(
               children: [
                 _slider("Teacher Alert (Vibrate)", a2, Colors.orange, (v) => _update('alert2_thresh', v)),
@@ -614,97 +811,25 @@ class AdminControlWidget extends StatelessWidget {
           },
         ),
         const SizedBox(height: 30),
-        const Text("USER & CREDENTIAL MANAGEMENT", style: TextStyle(fontWeight: FontWeight.bold)),
-        ListTile(
-          tileColor: Colors.purple.shade50,
-          leading: const Icon(Icons.manage_accounts, color: Colors.purple),
-          title: const Text("Manage Teachers & HODs"),
-          subtitle: const Text("Add/Edit Usernames and Passwords"),
-          trailing: const Icon(Icons.arrow_forward_ios),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const UserManagementScreen())),
-        )
+        const ListTile(
+          leading: Icon(Icons.manage_accounts),
+          title: Text("Account administration"),
+          subtitle: Text("Ask the Firebase project administrator to provision accounts or change roles."),
+        ),
       ],
     );
   }
-  
-  void _update(String field, double val) => FirebaseFirestore.instance.collection('system_settings').doc('config').set({field: val}, SetOptions(merge: true));
-  Widget _slider(String t, double v, Color c, Function(double) f) => Card(child: Column(children: [ListTile(title: Text(t), trailing: Text("${v.toInt()} dB")), Slider(value: v, min: 40, max: 110, activeColor: c, onChanged: f)]));
-}
 
-// --- 8. ADMIN USER MANAGEMENT SCREEN ---
-class UserManagementScreen extends StatelessWidget {
-  const UserManagementScreen({super.key});
-
-  void _userDialog(BuildContext context, {DocumentSnapshot? existingDoc}) {
-    final eC = TextEditingController(text: existingDoc?['email'] ?? '');
-    final pC = TextEditingController(text: existingDoc?['password'] ?? '');
-    String selectedRole = existingDoc?['role'] ?? 'Teacher';
-
-    showDialog(context: context, builder: (context) => StatefulBuilder(
-      builder: (context, setState) {
-        return AlertDialog(
-          title: Text(existingDoc == null ? "Add User" : "Edit User"),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: eC, decoration: const InputDecoration(labelText: "Email/ID")),
-              TextField(controller: pC, decoration: const InputDecoration(labelText: "Password")),
-              DropdownButton<String>(
-                value: selectedRole,
-                items: ['Teacher', 'HOD', 'SuperAdmin'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-                onChanged: (v) => setState(() => selectedRole = v!),
-              )
-            ],
-          ),
-          actions: [
-            if (existingDoc != null) TextButton(
-               onPressed: () { existingDoc.reference.delete(); Navigator.pop(context); }, 
-               child: const Text("DELETE", style: TextStyle(color: Colors.red))
-            ),
-            TextButton(
-               onPressed: () {
-                 final data = {'email': eC.text.trim(), 'password': pC.text, 'role': selectedRole};
-                 if(existingDoc == null) FirebaseFirestore.instance.collection('users').add(data);
-                 else existingDoc.reference.update(data);
-                 Navigator.pop(context);
-               }, 
-               child: const Text("SAVE")
-            ),
-          ]
-        );
-      }
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("User Management")),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('users').snapshots(),
-        builder: (context, snap) {
-           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-           return ListView.builder(
-             itemCount: snap.data!.docs.length,
-             itemBuilder: (context, index) {
-               var doc = snap.data!.docs[index];
-               return Card(
-                 child: ListTile(
-                   leading: CircleAvatar(child: Icon(doc['role'] == 'HOD' ? Icons.star : Icons.person)),
-                   title: Text(doc['email']),
-                   subtitle: Text("Role: ${doc['role']} | Pass: ${doc['password']}"), // Showing pass only to Admin
-                   trailing: const Icon(Icons.edit),
-                   onTap: () => _userDialog(context, existingDoc: doc),
-                 )
-               );
-             }
-           );
-        }
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _userDialog(context),
-        child: const Icon(Icons.person_add),
-      ),
-    );
-  }
+  void _update(String field, double val) => FirebaseFirestore.instance
+      .collection('system_settings')
+      .doc('config')
+      .set({field: val}, SetOptions(merge: true));
+  Widget _slider(String t, double v, Color c, Function(double) f) => Card(
+    child: Column(
+      children: [
+        ListTile(title: Text(t), trailing: Text("${v.toInt()} dB")),
+        Slider(value: v, min: 40, max: 110, activeColor: c, onChanged: f),
+      ],
+    ),
+  );
 }

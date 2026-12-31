@@ -13,72 +13,20 @@ You can expect an initial acknowledgement within a few days.
 
 ---
 
-## ⚠️ Important notice about credentials
+## Response to the previous public exposure
 
-The source files in this repository are the original mini-project submissions.
-The live credentials that were embedded in the two ESP32 sketches
-(`ESP32 Code`, `hardware`) have been **replaced with placeholders** in the
-current revision, so the latest tree contains no working secrets:
+Assume that the former Realtime Database (RTDB) secret and Wi-Fi password were copied. Removing a commit cannot invalidate copies in forks, caches, old clones or flashed boards.
 
-```cpp
-#define WIFI_SSID "YOUR_WIFI_SSID"
-#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
-#define API_KEY "YOUR_FIREBASE_WEB_API_KEY"
-#define DATABASE_URL "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com/"
-#define PROJECT_ID "YOUR_PROJECT_ID"
-// ...
-config.signer.tokens.legacy_token = "YOUR_RTDB_LEGACY_TOKEN";
-```
+1. In the [Firebase console](https://console.firebase.google.com/), select the affected project. Open **Project settings → Service accounts → Database secrets** and revoke the exposed legacy secret. Check every database instance. Retire old firmware that uses this credential.
+2. Change the password on the affected Wi-Fi network and anywhere else it was reused. Reprovision each board. A network name, project ID and database URL are identifiers.
+3. Check [Google Cloud API credentials](https://console.cloud.google.com/apis/credentials), quotas, billing and available access logs. Restrict the Firebase API key to required APIs. Replace it if it was abused or authorized other sensitive services. Check [Firebase API key guidance](https://firebase.google.com/docs/projects/api-keys).
+4. Restrict both databases immediately. For an unused project, deny all client access. For a deployment, review [the migration steps](docs/SETUP.md) before applying the new rules. Check for unexpected users, changed settings and unfamiliar writes.
+5. If real accounts used the legacy system, arrange password resets and invalidate sessions. Remove the plaintext fields and old account documents after migration. Check exports, backups and devices for retained copies. Clear old app data before signing in on shared devices.
+6. Have collaborators re-clone after history cleanup. Do not merge old branches back. Review existing forks and cached diffs using [GitHub's sensitive data removal guidance](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Enable secret scanning and push protection where available.
 
-> **Note:** earlier commits in the git history still contain the original
-> development values. They pose no problem for grading or demo use — just
-> rotate them if you ever reuse that Firebase project or Wi-Fi network for a
-> real deployment.
+## Keeping credentials private
 
-| Location | What to know | Recommended action |
-| --- | --- | --- |
-| `ESP32 Code`, `hardware` (current files) | Placeholders only — fill in your own values locally or load them from an untracked `secrets.h` | Never commit real credentials. |
-| Earlier commits in git history | Still contain the original Wi-Fi SSID/password, Firebase Web API key, Realtime Database URL/project ID and a **legacy database token** | Rotate the legacy token (Firebase Console → Realtime Database → Data/Rules access), change the Wi-Fi password, and restrict or rotate the API key in Google Cloud Console. |
-| `App`, `app new` | No Firebase keys are embedded (they import a generated `firebase_options.dart` that is not in this repo), but the login logic stores/compares plaintext passwords in Firestore and keeps hard-coded demo fallbacks | Do not reuse the demo logins. New deployments should use Firebase Authentication and locked-down database rules. |
-| Firebase Realtime Database | The `classroom_status` node is reachable from the public internet (the mobile app reads it without authentication) | Configure rules so only the firmware (via a service account / authenticated device) can write, and reads are scoped to authenticated users. |
-| Firebase Cloud Firestore | Collections such as `users`, `system_settings`, `management_alerts` are accessed directly from the client | Restrict with Firestore Security Rules; never store plaintext passwords in a publicly readable collection. |
-
-### Hardening checklist for your own deployment
-
-1. **Rotate everything** that appeared in earlier commits of the sketches (legacy token, Wi-Fi password, API key restrictions in Google Cloud Console).
-2. **Do not reuse the Firebase project** for a real classroom deployment without security rules.
-3. **Use environment/secrets headers** (e.g. `secrets.h` kept out of version control) for Wi-Fi and Firebase credentials in new firmware.
-4. **Use Firebase Authentication** (email/password or Google) with custom claims / role documents instead of password fields in Firestore.
-5. **Enable App Check** for Firebase to protect backend resources.
-6. Add the following rules as a starting point for a private deployment:
-
-**Realtime Database rules (example — private room):**
-
-```json
-{
-  "rules": {
-    "classroom_status": {
-      "$room": {
-        ".read": "auth != null",
-        ".write": "auth != null && auth.token.admin === true"
-      }
-    }
-  }
-}
-```
-
-**Cloud Firestore rules (example — signed-in users only):**
-
-```js
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
-```
-
-> The examples above are illustrative starting points and should be tailored to your
-> authentication model before production use.
+- Never commit `secrets.h`, admin keys, account lists, filled login screenshots, compiled firmware or real configuration. The ignore rules cannot protect files already tracked.
+- Use a unique, revocable Firebase Authentication account for each board. Only grant it the Device role for its room. Anyone with physical access may be able to extract firmware credentials.
+- The app has no shared login. Accounts without approved staff claims are denied access. Create accounts in Firebase Authentication and assign roles from a trusted admin machine.
+- Run the [emulator tests](docs/SETUP.md) before deploying rules. Only a deployment applies these rules to Firebase. The repository cannot confirm rotation, live database permissions or past access.

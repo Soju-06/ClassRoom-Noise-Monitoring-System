@@ -70,20 +70,18 @@ published here as a complete reference implementation.
   (10:30–10:45 and 13:00–14:00 by default), or when the reading is invalid.
 
 ### 👥 Role-based access
-| Role | Live dashboard | Timetable | Faculty directory | System control / Users | Alert behaviour |
+| Role | Live dashboard | Timetable | Faculty directory | System control | Alert behaviour |
 | --- | :---: | :---: | :---: | :---: | --- |
 | **Teacher** | ✅ | view + add/delete | view | — | vibration + critical & severe notifications |
 | **HOD** | ✅ | view + add/delete | view + add/delete | — | severe notifications |
-| **SuperAdmin** | ✅ | view | view | ✅ thresholds + user management | severe notifications |
+| **SuperAdmin** | ✅ | view | view | ✅ thresholds | severe notifications |
 
 ### 🏫 Classroom management modules
 - **Weekly Timetable** — Monday to Friday periods stored in Firestore; teachers and
   HODs can add periods and swipe to delete.
 - **Faculty Directory** — searchable-by-eye list of staff maintained by the HOD.
 - **Recent Alerts** — the latest 20 logged high-noise events, newest first.
-- **User Management** — SuperAdmin can add, edit roles of, and delete users.
-- **Block users** — setting `block_<email>: true` in `system_settings/config`
-  blocks a user from logging in.
+- **Accounts** — a trusted administrator manages Firebase Authentication accounts and assigns roles outside the app.
 
 ### 🔌 Hardware
 - **ESP32** with a sound sensor, **RC522 RFID** reader, exit button and two LEDs.
@@ -104,7 +102,7 @@ published here as a complete reference implementation.
 | --- | --- | --- |
 | **Edge** | ESP32 (Arduino C++) + sound sensor, RC522, button, LEDs | Sample noise, publish state, local LED, RFID unlock/exit |
 | **Live cloud** | Firebase Realtime Database | `/classroom_status/S6_CS_B/{decibels,isTeacherPresent,isUnlocked}` — consumed as a live stream |
-| **Config & history** | Cloud Firestore | `users`, `faculty`, `timetable`, `management_alerts`, `system_settings/config` |
+| **Config & history** | Cloud Firestore | `faculty`, `timetable`, `management_alerts`, `system_settings/config` |
 | **Client** | Flutter for Android | Role-based dashboard, graph, alerts, notifications, vibration |
 
 ### Alert decision flow
@@ -155,19 +153,16 @@ estimation algorithm: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
 ## 📁 Repository guide
 
-> The original submission files are kept under their original names. The two
-> ESP32 sketches have had their embedded credentials replaced with placeholders
-> (`YOUR_WIFI_SSID`, `YOUR_FIREBASE_WEB_API_KEY`, …); the rest of the code is
-> unchanged. Each row below explains what the file is and which copy to use.
+The original filenames are retained for compatibility. Both apps use Firebase Authentication and both sketches read a private `secrets.h`. See [setup](docs/SETUP.md) before connecting a device.
 
 | Path | What it is | Status |
 | --- | --- | --- |
-| [`app new`](app%20new) | **Flutter app v2 (recommended)** — single-file Dart app: login, live dashboard + 30-point `fl_chart` graph, alerts, timetable, faculty, system control, user management | reference source |
-| [`App`](App) | Flutter app v1 — earlier dashboard without the live graph and with hard-coded demo logins | reference source |
+| [`app new`](app%20new) | **Flutter app v2 (recommended)** — single-file Dart app: login, live dashboard + 30-point `fl_chart` graph, alerts, timetable, faculty, system control | reference source |
+| [`App`](App) | Flutter app v1 — earlier dashboard without the live graph | reference source |
 | [`hardware`](hardware) | **ESP32 firmware v2 (recommended)** — adds a 1 s rate limiter to Realtime Database writes | reference source |
 | [`ESP32 Code`](ESP32%20Code) | ESP32 firmware v1 — writes to RTDB on every loop iteration | reference source |
-| [`pubyaml anit`](pubyaml%20anit) | `pubspec.yaml` for `app new` (adds `fl_chart`) | reference source |
-| [`pubyamal old`](pubyamal%20old) | `pubspec.yaml` for `App` | reference source |
+| [`pubyaml anit`](pubyaml%20anit) | `pubspec.yaml` dependencies for `app new` (adds `fl_chart`) | reference source |
+| [`pubyamal old`](pubyamal%20old) | `pubspec.yaml` dependencies for `App` | reference source |
 | [`images/`](images/) | Banner, architecture diagram, hardware wiring diagram, alert flow diagram | added for documentation |
 | [`docs/`](docs/) | Setup, architecture, hardware and database guides | added for documentation |
 | [`SECURITY.md`](SECURITY.md) | Responsible disclosure + credential-rotation notice | added |
@@ -190,40 +185,18 @@ estimation algorithm: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
     <td align="center"><img src="images/screenshots/menu.png" alt="Navigation drawer" width="260"><br><sub><b>Navigation</b> — all modules by role</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="images/screenshots/recent-alerts.png" alt="Recent alerts" width="260"><br><sub><b>Recent Alerts</b> — newest first</sub></td>
-    <td align="center"><img src="images/screenshots/system-control.png" alt="System control" width="260"><br><sub><b>System Control</b> — thresholds &amp; users</sub></td>
-    <td align="center"><sub>Captured from the <code>app new</code> build on an<br>Android 16 (API 36) emulator connected to the live<br>Firebase backend (RTDB + Firestore).</sub></td>
+    <td colspan="2" align="center"><img src="images/screenshots/recent-alerts.png" alt="Recent alerts" width="260"><br><sub><b>Recent Alerts</b> — newest first</sub></td>
   </tr>
 </table>
-
-> The threshold sliders mirror the live Firestore `system_settings/config`
-> document — the 66 dB / 79 dB values shown were what this deployment had stored;
-> a fresh database falls back to the defaults of 60 dB and 80 dB.
+These screenshots show the original project. The updated app uses Firebase Authentication. Account management now runs outside the mobile app.
 
 ---
 
 ## 🚀 Getting started
 
-**Prerequisites:** Flutter 3.x, Android SDK + JDK 21, Arduino IDE with the ESP32
-board package, and a Firebase project with Realtime Database + Cloud Firestore.
-
-```bash
-# 1. App — create a Flutter project and drop in the v2 source
-flutter create miniproject && cd miniproject
-#    copy the contents of "app new"   → lib/main.dart
-#    copy the contents of "pubyaml anit" → pubspec.yaml
-flutter pub get
-flutter run            # emulator or USB phone (package com.example.miniproject)
-
-# 2. Firmware — Arduino IDE
-#    save the contents of "hardware" as hardware/hardware.ino
-#    install MFRRFID "MFRC522" + "Firebase Arduino Client Library for ESP8266 and ESP32"
-#    select "ESP32 Dev Module", wire per docs/HARDWARE.md, upload, open Serial @ 115200
-```
-
-Demo login for the v2 app: `[removed]` / `[removed]` (SuperAdmin fallback).
-See the full, step-by-step **[Setup Guide](docs/SETUP.md)** for Firebase
-collections, Android configuration, the first-run checklist and troubleshooting.
+1. Read the [credential rotation checklist](SECURITY.md) before reusing any existing deployment.
+2. Follow [the setup guide](docs/SETUP.md) to create staff and device identities, test and deploy the rules, and configure the Flutter and ESP32 projects.
+3. Sign in with a provisioned staff account. The project has no shared demo login.
 
 ---
 
@@ -231,14 +204,14 @@ collections, Android configuration, the first-run checklist and troubleshooting.
 
 ```
 Realtime Database                      Cloud Firestore
-classroom_status/                      users/{id}                  { email, password, role }
+classroom_status/
 └── S6_CS_B/                           faculty/{id}                { name, code }
     ├── decibels        30–100         timetable/{Mon..Fri}        { periods: [ { p, s, f } ] }
     ├── isTeacherPresent boolean       management_alerts/{id}      { room, level, timestamp }
-    └── isUnlocked       boolean       system_settings/config      { alert2_thresh, alert3_thresh, block_<email> }
+    └── isUnlocked       boolean       system_settings/config      { alert2_thresh, alert3_thresh }
 ```
 
-Full schemas, access paths and starter security rules:
+Full schemas, access paths and database rules:
 **[docs/DATABASE.md](docs/DATABASE.md)**.
 
 ---
@@ -250,7 +223,7 @@ Full schemas, access paths and starter security rules:
 | [docs/SETUP.md](docs/SETUP.md) | Firebase setup, Flutter build/run, Arduino flashing, first-run checklist, troubleshooting |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, alert logic, roles & permissions, screens, version differences, limitations |
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Bill of materials, pin map, wiring caveats, dB algorithm, state machine, assembly tips |
-| [docs/DATABASE.md](docs/DATABASE.md) | RTDB + Firestore schemas, access-pattern table, starter security rules |
+| [docs/DATABASE.md](docs/DATABASE.md) | RTDB + Firestore schemas, access-pattern table, database rules |
 | [SECURITY.md](SECURITY.md) | How to report vulnerabilities and how to harden a real deployment |
 | [CHANGELOG.md](CHANGELOG.md) | Project history |
 
@@ -258,26 +231,13 @@ Full schemas, access paths and starter security rules:
 
 ## ⚠️ Security notice
 
-The Wi-Fi credentials, Firebase API key, Realtime Database URL and legacy
-database token that were originally embedded in the ESP32 sketches have been
-**replaced with placeholders** in the current files.
-
-> Earlier commits in the repository history still contain the original
-> development values. For this academic demo that's fine, but **if you reuse that
-> Firebase project or Wi-Fi network for anything real, rotate them first** and
-> lock down the RTDB/Firestore rules. The demo logins are intentionally left in
-> place for evaluation — do not reuse them in a real classroom.
-> See [SECURITY.md](SECURITY.md) for the checklist and starter rules.
-
-Please report security issues privately as described in [SECURITY.md](SECURITY.md).
+Earlier public versions exposed a legacy database secret and Wi-Fi password. Treat them as compromised even after a history rewrite. [SECURITY.md](SECURITY.md) covers revocation, account migration and verification. Publishing this code does not deploy rules or revoke credentials.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first —
-the original mini-project files are the canonical reference; new work goes into
-new files or folders. By participating you agree to the
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md). By participating you agree to the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ---

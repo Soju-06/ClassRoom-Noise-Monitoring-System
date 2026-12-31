@@ -8,7 +8,8 @@
 | --- | --- | --- |
 | Edge | **ESP32 DevKit** + sound sensor, RC522 RFID, button, LEDs | Sample the analog sound signal, estimate dB, publish state to Firebase, react locally (LED, RFID unlock, exit button). |
 | Cloud — live state | **Firebase Realtime Database** | Holds `/classroom_status/S6_CS_B` (`decibels`, `isTeacherPresent`, `isUnlocked`) updated at most once per second. The app subscribes to it as a stream. |
-| Cloud — config/history | **Cloud Firestore** | `users`, `faculty`, `timetable`, `management_alerts`, `system_settings/config` (thresholds + blocked users). |
+| Identity | **Firebase Authentication** | Staff and device accounts with administrator-assigned claims. |
+| Cloud — config/history | **Cloud Firestore** | `faculty`, `timetable`, `management_alerts` and `system_settings/config`. |
 | Client | **Flutter (Android)** | Role-based UI: login, live dB dashboard + chart, alerts, timetable, faculty directory, system control. Sends local notifications and vibration. |
 
 ### Why two Firebase databases?
@@ -16,7 +17,7 @@
 - **Realtime Database** is optimised for low-latency, high-frequency state
   synchronisation — ideal for a live decibel stream consumed by every open app.
 - **Cloud Firestore** is used for structured documents, queries and history —
-  users, roles, timetables, faculty and alert logs.
+  thresholds, timetables, faculty and alert logs.
 
 ---
 
@@ -35,8 +36,8 @@ Analog sound ─► ESP32 (50 ms window, peak-to-peak → mapped dB)
                         Flutter app (all logged-in roles)
                           ├─ Dashboard: big dB value + 30-point fl_chart graph
                           ├─ Background listener: notification logic
-                          ├─ Teacher-only: vibration at ≥ alert2_thresh
-                          └─ ≥ alert3_thresh: log entry → Firestore management_alerts
+                          ├─ Teacher-only vibration at ≥ 60 dB
+                          └─ ≥ 80 dB: log entry → Firestore management_alerts
                                     │
                                     ▼
                           Recent Alerts screen (last 20 entries)
@@ -44,7 +45,7 @@ Analog sound ─► ESP32 (50 ms window, peak-to-peak → mapped dB)
 
 ### Firmware loop (from `hardware` / `ESP32 Code`)
 
-1. Wait for Wi-Fi connection.
+1. Connect to Wi-Fi and wait for Firebase device authentication.
 2. `runSoundSensorLogic()`:
    - Sample `analogRead(SENSOR_PIN)` for 50 ms, track min/max.
    - `db = map(peakToPeak, 20, 1000, 35, 95)`, then `constrain(db, 30, 100)`.
@@ -89,10 +90,11 @@ chip or *Alerts Muted by RFID* text.
 
 | Condition | Effect |
 | --- | --- |
-| `db >= alert2_thresh` | **Teacher** role: 400 ms vibration (foreground) and *CRITICAL ALERT ⚠️* local notification (background listener). |
-| `db >= alert3_thresh` | Teacher / HOD / SuperAdmin: *SEVERE ALERT 🚨* notification. Any role on the dashboard: a document `{room: "S6 CS B", level: db, timestamp}` is written to `management_alerts`. |
+| `db >= alert2_thresh` | **Teacher** role: *CRITICAL ALERT ⚠️* local notification (background listener). |
+| `db >= alert3_thresh` | Teacher / HOD / SuperAdmin: *SEVERE ALERT 🚨* notification. At ≥ 80 dB on the dashboard, a document `{room: "S6 CS B", level: db, timestamp}` is written to `management_alerts`. |
 | `db < alert2_thresh` | No alert; live value and graph continue. |
 
+> The foreground dashboard uses fixed thresholds of 60 dB for teacher vibration and 80 dB for logging. The sliders control notifications.
 > The severe check is evaluated before the critical check (if-else), so a single
 > reading produces only one notification.
 
@@ -109,15 +111,10 @@ chip or *Alerts Muted by RFID* text.
 | Faculty Directory (view) | ✅ | ✅ | ✅ |
 | Faculty Directory (add / delete) | — | ✅ | — |
 | System Control (threshold sliders) | — | — | ✅ |
-| User Management (add / edit / delete users) | — | — | ✅ |
 | Critical alert vibration + notification | ✅ | — | — |
 | Severe alert notification | ✅ | ✅ | ✅ |
 
-Authentication in `app new`: a login is accepted if the email/password pair
-matches a document in Firestore `users`, or if the credentials are the
-`[removed]` / `[removed]` SuperAdmin fallback. A user can be blocked with
-`block_<email>: true` in `system_settings/config`. The role is cached in
-`SharedPreferences` (`userRole`) for auto-login until **Logout**.
+The Flutter clients listen for Firebase ID token changes and read the signed `classroomRole` claim. The dashboard and alert subscriptions start only for approved staff roles. Signing out tears down the subscriptions. [Database rules](DATABASE.md) enforce each permission independently of the UI.
 
 ---
 
@@ -125,13 +122,12 @@ matches a document in Firestore `users`, or if the credentials are the
 
 | Screen | What it shows / does |
 | --- | --- |
-| **Login** | Gradient screen with Faculty Email/ID and Password; stores role on success. |
+| **Login** | Firebase Authentication email and password. |
 | **Live Monitoring** (Dashboard) | Large dB readout (red at ≥ 60 dB, grey while muted), faculty presence chip, break/mute indicators, and *LIVE NOISE METRICS* — a 30-sample sliding `fl_chart` line graph (0–120 dB). |
 | **Recent Alerts** | Last 20 `management_alerts` entries, newest first, with room, level and formatted timestamp. |
 | **Weekly Timetable** | Mon–Fri tabs; periods from `timetable/{day}`; Teacher/HOD can add via dialog and swipe to delete. |
 | **Faculty Directory** | Faculty list from `faculty` ordered by name; HOD can add/delete. |
-| **System Control** (SuperAdmin) | Sliders for `alert2_thresh` (40–110 dB) and `alert3_thresh`, plus *Manage Teachers & HODs*. |
-| **User Management** (SuperAdmin) | List/add/edit/delete users with roles Teacher, HOD, SuperAdmin. |
+| **System Control** (SuperAdmin) | Sliders for the two notification thresholds (40–110 dB). |
 
 ---
 
@@ -140,10 +136,9 @@ matches a document in Firestore `users`, or if the credentials are the
 | Feature | `App` (v1) | `app new` (v2, latest) |
 | --- | --- | --- |
 | Dashboard | Live value, no chart | Live value + 30-point `fl_chart` graph |
-| Login | Hard-coded `[removed]`, `[removed]`, `[removed]` | Firestore `users` collection + `[removed]` SuperAdmin fallback |
-| User management screen | ❌ | ✅ (SuperAdmin) |
+| Login | Firebase Authentication | Firebase Authentication |
 | Threshold sliders | ✅ | ✅ |
-| Timetable / faculty management | ✅ | ✅ |
+| Timetable / faculty management | Static lists | Firestore, role-based editing |
 | Dependencies | `pubyamal old` | `pubyaml anit` (+ `fl_chart`) |
 
 | Firmware | `ESP32 Code` | `hardware` (latest) |
@@ -155,16 +150,12 @@ matches a document in Firestore `users`, or if the credentials are the
 
 ## 7. Design notes & known limitations
 
-- **Security:** the login flow compares passwords stored in plain text in
-  Firestore, and the sketch credentials were redacted to placeholders only in
-  the current revision (old values remain in git history) — acceptable for a
-  classroom prototype, not for production. See [SECURITY.md](../SECURITY.md).
+- **Migration:** see [SECURITY.md](../SECURITY.md) before reusing an existing backend.
 - **dB is relative:** the sensor is mapped linearly from peak-to-peak amplitude;
   differences in sensor, power supply and microphone placement shift readings.
   Calibrate against a reference meter if absolute SPL values are needed.
 - **Single room:** the app is wired to the room key `S6_CS_B` (displayed as
   `S6 CS B`). Supporting more rooms means making the key a parameter.
-- **No auth on Firebase:** client-side role checks are UI-level only; enforce
-  roles with Firestore/RTDB security rules for real deployments.
+- **Access changes:** existing Firebase ID tokens may remain valid until expiry. Remove access promptly and revoke sessions when an account is retired.
 - **Offline behaviour:** the app needs network access to read live data; the
   firmware keeps the local LED working even if `Firebase.RTDB.setInt` fails.

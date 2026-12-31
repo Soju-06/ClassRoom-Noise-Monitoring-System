@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "classroom_status": {
+      "S6_CS_B": {
+        ".read": "auth != null && (auth.token.classroomRole === 'Teacher' || auth.token.classroomRole === 'HOD' || auth.token.classroomRole === 'SuperAdmin')",
+        "decibels": {
+          ".write": "auth != null && auth.token.classroomRole === 'Device' && auth.token.classroomRoom === 'S6_CS_B' && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 100 && newData.val() % 1 === 0"
+        },
+        "isTeacherPresent": {
+          ".write": "auth != null && auth.token.classroomRole === 'Device' && auth.token.classroomRoom === 'S6_CS_B' && newData.exists()",
+          ".validate": "newData.isBoolean()"
+        },
+        "isUnlocked": {
+          ".write": "auth != null && auth.token.classroomRole === 'Device' && auth.token.classroomRoom === 'S6_CS_B' && newData.exists()",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    }
+  }
+}
