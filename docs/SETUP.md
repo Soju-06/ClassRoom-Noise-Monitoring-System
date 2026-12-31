@@ -93,7 +93,7 @@ cd miniproject
 # 2. Replace the entry point with the app source
 #    (copy the CONTENTS of "app new" into lib/main.dart)
 #    Windows PowerShell:
-Copy-Item "path\to\Mini-project\app new" "lib\main.dart"
+Copy-Item "path\to\ClassRoom-Noise-Monitoring-System\app new" "lib\main.dart"
 
 # 3. Add the dependencies from "pubyaml anit" to pubspec.yaml
 ```

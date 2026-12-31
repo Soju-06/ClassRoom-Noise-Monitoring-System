@@ -63,5 +63,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   unlock, button re-arm, Realtime Database publishing.
 - **Dependencies** — `pubyamal old`.
 
-[2.0.0]: https://github.com/Soju-06/Mini-project
-[1.0.0]: https://github.com/Soju-06/Mini-project
+[2.0.0]: https://github.com/Soju-06/ClassRoom-Noise-Monitoring-System
+[1.0.0]: https://github.com/Soju-06/ClassRoom-Noise-Monitoring-System
