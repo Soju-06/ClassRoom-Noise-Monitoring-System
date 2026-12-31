@@ -155,8 +155,10 @@ estimation algorithm: **[docs/HARDWARE.md](docs/HARDWARE.md)**.
 
 ## 📁 Repository guide
 
-> The original submission files are kept **unmodified** and under their original
-> names. Each row below explains what the file is and which copy of it to use.
+> The original submission files are kept under their original names. The two
+> ESP32 sketches have had their embedded credentials replaced with placeholders
+> (`YOUR_WIFI_SSID`, `YOUR_FIREBASE_WEB_API_KEY`, …); the rest of the code is
+> unchanged. Each row below explains what the file is and which copy to use.
 
 | Path | What it is | Status |
 | --- | --- | --- |
@@ -256,15 +258,17 @@ Full schemas, access paths and starter security rules:
 
 ## ⚠️ Security notice
 
-The original submission files (`App`, `app new`, `ESP32 Code`, `hardware`) are kept
-**unmodified for academic record** and therefore still contain embedded Wi-Fi
-credentials, a Firebase API key and a legacy Realtime Database token; the app also
-stores demo passwords in Firestore.
+The Wi-Fi credentials, Firebase API key, Realtime Database URL and legacy
+database token that were originally embedded in the ESP32 sketches have been
+**replaced with placeholders** in the current files.
 
-> **If you fork or deploy this project: rotate every credential that appears in
-> those files, restrict the Firebase API key, lock down the RTDB/Firestore rules
-> and move secrets out of source control.** See [SECURITY.md](SECURITY.md) for the
-> full checklist and starter rules.
+> **The old values still live in the public git history**, so they must be
+> treated as compromised. If you fork or deploy this project: **rotate the legacy
+> database token and Wi-Fi password, restrict the Firebase API key, lock down
+> the RTDB/Firestore rules and move secrets out of source control.** The demo
+> logins are intentionally left in place for evaluation — do not reuse them in
+> a real classroom. See [SECURITY.md](SECURITY.md) for the full checklist and
+> starter rules.
 
 Please report security issues privately as described in [SECURITY.md](SECURITY.md).
 
@@ -273,8 +277,9 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 ## 🤝 Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first —
-the original mini-project files stay untouched; new work goes into new files or
-folders. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+the original mini-project files are the canonical reference; new work goes into
+new files or folders. By participating you agree to the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ---
 

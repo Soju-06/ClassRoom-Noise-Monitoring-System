@@ -7,6 +7,9 @@ Thanks for your interest in improving the project! 🎉
 - This repository preserves the original mini-project submission files:
   `App`, `app new`, `ESP32 Code`, `hardware`, `pubyamal old`, `pubyaml anit`.
   **Please do not edit those files** — they are the graded/canonical versions.
+  Their embedded sketch credentials were replaced with `YOUR_...` placeholders;
+  keep it that way and never commit real secrets (use an untracked `secrets.h`
+  or similar in your own copy).
 - New ideas, bug fixes and improvements should be added as **new files or folders**
   (for example `firmware/`, `mobile_app/`, `docs/`), or proposed via an issue first.
 - Be respectful and constructive. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

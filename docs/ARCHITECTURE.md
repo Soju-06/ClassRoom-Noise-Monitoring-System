@@ -155,9 +155,10 @@ matches a document in Firestore `users`, or if the credentials are the
 
 ## 7. Design notes & known limitations
 
-- **Security:** credentials are embedded in the original source files and
-  passwords are stored in plain text in Firestore — acceptable for a classroom
-  prototype, not for production. See [SECURITY.md](../SECURITY.md).
+- **Security:** the login flow compares passwords stored in plain text in
+  Firestore, and the sketch credentials were redacted to placeholders only in
+  the current revision (old values remain in git history) — acceptable for a
+  classroom prototype, not for production. See [SECURITY.md](../SECURITY.md).
 - **dB is relative:** the sensor is mapped linearly from peak-to-peak amplitude;
   differences in sensor, power supply and microphone placement shift readings.
   Calibrate against a reference meter if absolute SPL values are needed.

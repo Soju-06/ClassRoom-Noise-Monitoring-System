@@ -11,7 +11,10 @@ build/
 
 # FlutterFire / Firebase secrets (never commit real config in new projects)
 # NOTE: the existing reference files in this repo (App, app new, ESP32 Code,
-# hardware, pubyaml files) are intentionally kept unmodified.
+# hardware, pubyaml files) are kept under their original names with any
+# embedded credentials replaced by YOUR_... placeholders. Keep secrets out.
+# Add real config files (e.g. secrets.h, google-services.json,
+# firebase_options.dart) only if you are sure they contain no live secrets.
 # google-services.json
 # firebase_options.dart
 # GoogleService-Info.plist

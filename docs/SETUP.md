@@ -5,9 +5,10 @@ Firebase → ESP32 firmware → Flutter app.
 
 > Repository convention: the source files are stored with descriptive
 > extension-less names (`App`, `app new`, `ESP32 Code`, `hardware`,
-> `pubyamal old`, `pubyaml anit`) and are kept unmodified. When you build the
-> project, copy their **contents** into the appropriate files of a fresh
-> Flutter / Arduino project as described below.
+> `pubyamal old`, `pubyaml anit`) and are kept under those names. The embedded
+> credentials in the two ESP32 sketches are `YOUR_...` placeholders. When you
+> build the project, copy their **contents** into the appropriate files of a
+> fresh Flutter / Arduino project as described below.
 
 ---
 
@@ -177,17 +178,24 @@ Arduino IDE steps:
      (also installs/needs **ArduinoJson**)
 3. Select board **ESP32 Dev Module** (or your specific ESP32 variant) and the
    correct COM/tty port.
-4. Fill in the credentials at the top of the sketch:
-   `WIFI_SSID`, `WIFI_PASSWORD`, `API_KEY`, `DATABASE_URL`, `PROJECT_ID` and
-   the Realtime Database `legacy_token`.
+4. Replace the placeholders at the top of the sketch with your own values:
+   - `WIFI_SSID` → `YOUR_WIFI_SSID`
+   - `WIFI_PASSWORD` → `YOUR_WIFI_PASSWORD`
+   - `API_KEY` → `YOUR_FIREBASE_WEB_API_KEY`
+   - `DATABASE_URL` → `https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com/`
+   - `PROJECT_ID` → `YOUR_PROJECT_ID`
+   - `legacy_token` → `YOUR_RTDB_LEGACY_TOKEN`
+   Prefer keeping them in an untracked `secrets.h` (e.g. `#include "secrets.h"`)
+   so real values are never committed.
 5. Wire the components per [HARDWARE.md](HARDWARE.md), connect the board via USB,
    then **Upload**.
 6. Open Serial Monitor at **115200 baud**. You should see `WiFi Connected!`,
    `--- RTDB SYSTEM ACTIVE ---` and lines like `dB: 47 | RTDB: SUCCESS`.
 
-> The public repository contains old credentials in the original sketches. Rotate
-> them before flashing anything real, and move secrets into an untracked header
-> (e.g. `secrets.h`) in your own copy.
+> The credentials that were originally in the sketches were replaced with
+> placeholders in the current files, but the old values remain in the public git
+> history. **Rotate them** (legacy database token, Wi-Fi password, API key) before
+> flashing anything real — see [SECURITY.md](../SECURITY.md).
 
 ---
 

@@ -13,22 +13,37 @@ You can expect an initial acknowledgement within a few days.
 
 ---
 
-## ⚠️ Important notice about credentials in the current source files
+## ⚠️ Important notice about credentials
 
-The four firmware/application source files in this repository are the original
-mini-project submissions and are **kept unmodified for academic record**. They
-embed values that should be treated as compromised:
+The source files in this repository are the original mini-project submissions.
+The live credentials that were embedded in the two ESP32 sketches
+(`ESP32 Code`, `hardware`) have been **replaced with placeholders** in the
+current revision, so the latest tree contains no working secrets:
 
-| Location | What is embedded | Recommended action |
+```cpp
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define API_KEY "YOUR_FIREBASE_WEB_API_KEY"
+#define DATABASE_URL "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com/"
+#define PROJECT_ID "YOUR_PROJECT_ID"
+// ...
+config.signer.tokens.legacy_token = "YOUR_RTDB_LEGACY_TOKEN";
+```
+
+> **However, the old values still exist in the public git history** (earlier
+> commits). Treat them as compromised: rotating them is the only reliable fix.
+
+| Location | What to know | Recommended action |
 | --- | --- | --- |
-| `ESP32 Code`, `hardware` | Wi-Fi SSID/password, Firebase Web API key, Realtime Database URL, and a **legacy database token** | Rotate the database legacy token (Firebase Console → Realtime Database → Rules / Users) and the Wi-Fi password. Remove the token from any future firmware. |
-| `App`, `app new` | Firebase project configuration and login logic that stores/compares plaintext passwords in Firestore | Do not reuse these credentials. New deployments should use Firebase Authentication and locked-down database rules. |
+| `ESP32 Code`, `hardware` (current files) | Placeholders only — fill in your own values locally or load them from an untracked `secrets.h` | Never commit real credentials. |
+| Earlier commits in git history | Still contain the original Wi-Fi SSID/password, Firebase Web API key, Realtime Database URL/project ID and a **legacy database token** | Rotate the legacy token (Firebase Console → Realtime Database → Data/Rules access), change the Wi-Fi password, and restrict or rotate the API key in Google Cloud Console. |
+| `App`, `app new` | No Firebase keys are embedded (they import a generated `firebase_options.dart` that is not in this repo), but the login logic stores/compares plaintext passwords in Firestore and keeps hard-coded demo fallbacks | Do not reuse the demo logins. New deployments should use Firebase Authentication and locked-down database rules. |
 | Firebase Realtime Database | The `classroom_status` node is reachable from the public internet (the mobile app reads it without authentication) | Configure rules so only the firmware (via a service account / authenticated device) can write, and reads are scoped to authenticated users. |
 | Firebase Cloud Firestore | Collections such as `users`, `system_settings`, `management_alerts` are accessed directly from the client | Restrict with Firestore Security Rules; never store plaintext passwords in a publicly readable collection. |
 
 ### Hardening checklist for your own deployment
 
-1. **Rotate everything** that appears in the sketches (legacy token, Wi-Fi password, API key restrictions in Google Cloud Console).
+1. **Rotate everything** that appeared in earlier commits of the sketches (legacy token, Wi-Fi password, API key restrictions in Google Cloud Console).
 2. **Do not reuse the Firebase project** for a real classroom deployment without security rules.
 3. **Use environment/secrets headers** (e.g. `secrets.h` kept out of version control) for Wi-Fi and Firebase credentials in new firmware.
 4. **Use Firebase Authentication** (email/password or Google) with custom claims / role documents instead of password fields in Firestore.

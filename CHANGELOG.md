@@ -24,12 +24,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - **GitHub metadata** — repository description and topics.
 
 ### Security
-- Added an explicit credential-rotation notice in `SECURITY.md` for the secrets
-  embedded in the original academic source files. **The original files
-  (`App`, `app new`, `ESP32 Code`, `hardware`) were not modified.**
-
-> The original project files are intentionally preserved unmodified for academic
-> record, so their content does not appear as changes in this changelog.
+- Replaced the embedded Wi-Fi SSID/password, Firebase Web API key, Realtime
+  Database URL, project ID and legacy database token in `hardware` and
+  `ESP32 Code` with `YOUR_...` placeholders. **The old values remain in earlier
+  commits of the public git history and should be rotated.**
+- Added an explicit credential-rotation checklist in `SECURITY.md`.
+- `App`, `app new`, `pubyaml anit` and `pubyamal old` were not modified; the
+  hard-coded demo logins in the Flutter apps are kept for evaluation.
 
 ## [2.0.0] — Mini-project submission
 
