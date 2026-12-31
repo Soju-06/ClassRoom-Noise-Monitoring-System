@@ -1,0 +1,57 @@
+# ---------- Flutter / Dart ----------
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.g.dart
+*.freezed.dart
+
+# FlutterFire / Firebase secrets (never commit real config in new projects)
+# NOTE: the existing reference files in this repo (App, app new, ESP32 Code,
+# hardware, pubyaml files) are intentionally kept unmodified.
+# google-services.json
+# firebase_options.dart
+# GoogleService-Info.plist
+
+# ---------- Android ----------
+android/.gradle/
+android/captures/
+android/local.properties
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# ---------- IDE / OS ----------
+.idea/
+.vscode/
+*.iml
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Arduino / PlatformIO (uncomment if using PlatformIO) ----------
+# .pio/
+# .pioenvs/
+# .piolibdeps/
+# .vscode/.browse.c_cpp.db*
+
+# ---------- Python / docs tooling ----------
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ---------- Logs ----------
+*.log
+npm-debug.log*

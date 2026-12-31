@@ -1,0 +1,159 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F8FE"/>
+      <stop offset="100%" stop-color="#EEF1FD"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1F2A5E" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5369E4"/>
+    </marker>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#C9D1F5"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="960" fill="url(#bg)"/>
+  <rect width="1600" height="960" fill="url(#dots)" opacity="0.35"/>
+
+  <text x="64" y="74" font-size="38" font-weight="700" fill="#1B2559">Hardware &amp; Pin Mapping</text>
+  <text x="64" y="106" font-size="19" fill="#5A6785">ESP32 DevKit connections used by the “hardware” and “ESP32 Code” sketches</text>
+
+  <!-- ================= ESP32 BOARD (CENTER) ================= -->
+  <g filter="url(#shadow)">
+    <rect x="560" y="190" width="480" height="560" rx="28" fill="#FFFFFF"/>
+  </g>
+  <rect x="560" y="190" width="480" height="96" rx="28" fill="#1B2559"/>
+  <rect x="560" y="250" width="480" height="36" fill="#1B2559"/>
+  <text x="596" y="236" font-size="24" font-weight="700" fill="#FFFFFF">ESP32 DevKit</text>
+  <text x="596" y="262" font-size="14" fill="#B8C3F2">3.3 V logic · Wi-Fi 2.4 GHz · 12-bit ADC</text>
+
+  <!-- chip illustration -->
+  <rect x="690" y="330" width="220" height="150" rx="18" fill="#EEF1FE" stroke="#C9D1F5" stroke-width="2"/>
+  <rect x="754" y="368" width="92" height="74" rx="10" fill="#1B2559"/>
+  <text x="800" y="412" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">ESP32</text>
+  <g stroke="#9AA9E8" stroke-width="4" stroke-linecap="round">
+    <line x1="672" y1="360" x2="690" y2="360"/><line x1="672" y1="390" x2="690" y2="390"/><line x1="672" y1="420" x2="690" y2="420"/><line x1="672" y1="450" x2="690" y2="450"/>
+    <line x1="910" y1="360" x2="928" y2="360"/><line x1="910" y1="390" x2="928" y2="390"/><line x1="910" y1="420" x2="928" y2="420"/><line x1="910" y1="450" x2="928" y2="450"/>
+  </g>
+
+  <!-- pin tags on board edges -->
+  <g font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="700">
+    <!-- left pins -->
+    <rect x="584" y="330" width="86" height="26" rx="7" fill="#FDECD8"/><text x="627" y="348" text-anchor="middle" fill="#9A5E12">GPIO 0</text>
+    <rect x="584" y="368" width="86" height="26" rx="7" fill="#FDECEC"/><text x="627" y="386" text-anchor="middle" fill="#B42323">GPIO 1</text>
+    <rect x="584" y="406" width="86" height="26" rx="7" fill="#E4F7EC"/><text x="627" y="424" text-anchor="middle" fill="#14724B">GPIO 3</text>
+    <rect x="584" y="444" width="86" height="26" rx="7" fill="#FDECD8"/><text x="627" y="462" text-anchor="middle" fill="#9A5E12">GPIO 4</text>
+    <!-- right pins -->
+    <rect x="930" y="330" width="86" height="26" rx="7" fill="#EEF1FE"/><text x="973" y="348" text-anchor="middle" fill="#2E3B8E">GPIO 8</text>
+    <rect x="930" y="368" width="86" height="26" rx="7" fill="#EEF1FE"/><text x="973" y="386" text-anchor="middle" fill="#2E3B8E">GPIO 20</text>
+    <rect x="930" y="406" width="86" height="26" rx="7" fill="#EEF1FE"/><text x="973" y="424" text-anchor="middle" fill="#2E3B8E">GPIO 9</text>
+    <rect x="930" y="444" width="86" height="26" rx="7" fill="#EEF1FE"/><text x="973" y="462" text-anchor="middle" fill="#2E3B8E">GPIO 6</text>
+    <rect x="930" y="482" width="86" height="26" rx="7" fill="#EEF1FE"/><text x="973" y="500" text-anchor="middle" fill="#2E3B8E">GPIO 5</text>
+  </g>
+
+  <!-- power rail labels -->
+  <rect x="596" y="552" width="120" height="30" rx="8" fill="#FDECEC"/><text x="656" y="572" font-size="13" font-weight="700" fill="#B42323" text-anchor="middle">3V3 · GND</text>
+  <text x="800" y="650" font-size="13.5" fill="#5A6785" text-anchor="middle">SPI.begin(SCK=9, MISO=5, MOSI=6, SS=8)</text>
+  <text x="800" y="674" font-size="13.5" fill="#5A6785" text-anchor="middle">MFRC522 RST = GPIO 20 · analogReadResolution(12)</text>
+  <rect x="690" y="700" width="220" height="30" rx="15" fill="#F1F4FF" stroke="#D5DCFA"/>
+  <text x="800" y="720" font-size="13" font-weight="700" fill="#2E3B8E" text-anchor="middle">Wi-Fi → Firebase RTDB (HTTPS)</text>
+
+  <!-- ================= LEFT: SOUND SENSOR ================= -->
+  <g filter="url(#shadow)"><rect x="64" y="190" width="360" height="210" rx="22" fill="#FFFFFF"/></g>
+  <rect x="88" y="214" width="46" height="46" rx="12" fill="#5369E4"/>
+  <g stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none">
+    <circle cx="111" cy="237" r="5"/>
+    <path d="M120 228 a13 13 0 0 1 0 18"/><path d="M126 222 a21 21 0 0 1 0 30"/>
+  </g>
+  <text x="150" y="236" font-size="20" font-weight="700" fill="#1B2559">Sound Sensor</text>
+  <text x="150" y="256" font-size="13.5" fill="#5A6785">KY-037 / MAX4466 module</text>
+  <g font-size="14.5" fill="#1B2559">
+    <rect x="88" y="282" width="312" height="34" rx="9" fill="#FDECD8"/><text x="104" y="304" font-weight="700">AO  →  GPIO 0</text><text x="380" y="304" font-size="12.5" fill="#8A6A3E" text-anchor="end">analog signal</text>
+    <rect x="88" y="324" width="312" height="34" rx="9" fill="#F1F4FF"/><text x="104" y="346">VCC → 3V3   ·   GND → GND</text>
+  </g>
+
+  <!-- ================= LEFT LOWER: BUTTON + SOUND LED ================= -->
+  <g filter="url(#shadow)"><rect x="64" y="430" width="360" height="320" rx="22" fill="#FFFFFF"/></g>
+  <!-- button -->
+  <rect x="88" y="454" width="46" height="46" rx="12" fill="#1E9E6A"/>
+  <circle cx="111" cy="477" r="12" fill="#FFFFFF"/><circle cx="111" cy="477" r="5" fill="#1E9E6A"/>
+  <text x="150" y="476" font-size="19" font-weight="700" fill="#1B2559">Exit / Re-arm Button</text>
+  <text x="150" y="496" font-size="13.5" fill="#5A6785">pressed = HIGH on GPIO 3</text>
+  <rect x="88" y="518" width="312" height="34" rx="9" fill="#E4F7EC"/><text x="104" y="540" font-weight="700" fill="#14724B">Signal → GPIO 3  ·  other leg → GND</text>
+
+  <!-- sound LED -->
+  <rect x="88" y="572" width="46" height="46" rx="12" fill="#EF4444"/>
+  <circle cx="111" cy="595" r="12" fill="#FFFFFF"/><circle cx="111" cy="595" r="7" fill="#EF4444"/>
+  <text x="150" y="596" font-size="19" font-weight="700" fill="#1B2559">Noise Indicator LED</text>
+  <text x="150" y="616" font-size="13.5" fill="#5A6785">lights when dB ≥ 55 (local, instant)</text>
+  <rect x="88" y="638" width="312" height="34" rx="9" fill="#FDECEC"/><text x="104" y="660" font-weight="700" fill="#B42323">GPIO 1 → 220 Ω → LED → GND</text>
+  <text x="88" y="700" font-size="13" fill="#5A6785">Note: GPIO 1 is the UART0 TX pin on many ESP32 boards —</text>
+  <text x="88" y="720" font-size="13" fill="#5A6785">use the pin labelled in the sketch for your board.</text>
+
+  <!-- ================= LEFT BOTTOM: RFID LED ================= -->
+  <g filter="url(#shadow)"><rect x="64" y="774" width="360" height="128" rx="22" fill="#FFFFFF"/></g>
+  <rect x="88" y="798" width="46" height="46" rx="12" fill="#F08A24"/>
+  <circle cx="111" cy="821" r="12" fill="#FFFFFF"/><circle cx="111" cy="821" r="6" fill="#F08A24"/>
+  <text x="150" y="818" font-size="19" font-weight="700" fill="#1B2559">RFID Status LED</text>
+  <text x="150" y="838" font-size="13.5" fill="#5A6785">pulses on card tap / button press</text>
+  <rect x="88" y="860" width="312" height="30" rx="9" fill="#FDECD8"/><text x="104" y="880" font-weight="700" fill="#9A5E12">GPIO 4 → 220 Ω → LED → GND</text>
+
+  <!-- ================= RIGHT: RC522 RFID ================= -->
+  <g filter="url(#shadow)"><rect x="1176" y="190" width="360" height="358" rx="22" fill="#FFFFFF"/></g>
+  <rect x="1200" y="214" width="46" height="46" rx="12" fill="#F08A24"/>
+  <rect x="1209" y="222" width="28" height="30" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+  <text x="1262" y="236" font-size="20" font-weight="700" fill="#1B2559">RC522 RFID Reader</text>
+  <text x="1262" y="256" font-size="13.5" fill="#5A6785">13.56 MHz · SPI · 3.3 V only</text>
+  <g font-size="14" fill="#1B2559">
+    <rect x="1200" y="282" width="312" height="32" rx="9" fill="#F1F4FF"/><text x="1216" y="303" font-family="Consolas, monospace">SDA / SS  → GPIO 8</text>
+    <rect x="1200" y="320" width="312" height="32" rx="9" fill="#F1F4FF"/><text x="1216" y="341" font-family="Consolas, monospace">SCK       → GPIO 9</text>
+    <rect x="1200" y="358" width="312" height="32" rx="9" fill="#F1F4FF"/><text x="1216" y="379" font-family="Consolas, monospace">MOSI      → GPIO 6</text>
+    <rect x="1200" y="396" width="312" height="32" rx="9" fill="#F1F4FF"/><text x="1216" y="417" font-family="Consolas, monospace">MISO      → GPIO 5</text>
+    <rect x="1200" y="434" width="312" height="32" rx="9" fill="#F1F4FF"/><text x="1216" y="455" font-family="Consolas, monospace">RST       → GPIO 20</text>
+    <rect x="1200" y="472" width="312" height="32" rx="9" fill="#FDECEC"/><text x="1216" y="493" font-family="Consolas, monospace">3.3V → 3V3   ·   GND → GND</text>
+  </g>
+  <text x="1200" y="528" font-size="12.5" fill="#5A6785">Do not power the RC522 from 5 V.</text>
+
+  <!-- ================= RIGHT LOWER: POWER & FLOW ================= -->
+  <g filter="url(#shadow)"><rect x="1176" y="578" width="360" height="324" rx="22" fill="#FFFFFF"/></g>
+  <text x="1200" y="616" font-size="18" font-weight="700" fill="#1B2559">How the firmware behaves</text>
+  <g font-size="14.5" fill="#1B2559">
+    <circle cx="1212" cy="650" r="5" fill="#5369E4"/><text x="1228" y="655">Sample analog pin for 50 ms</text>
+    <circle cx="1212" cy="684" r="5" fill="#5369E4"/><text x="1228" y="689">Map peak-to-peak (20–1000) → 35–95 dB</text>
+    <circle cx="1212" cy="718" r="5" fill="#5369E4"/><text x="1228" y="723">Constrain to 30–100 dB</text>
+    <circle cx="1212" cy="752" r="5" fill="#5369E4"/><text x="1228" y="757">Write to RTDB once per second</text>
+    <circle cx="1212" cy="786" r="5" fill="#5369E4"/><text x="1228" y="791">LED on when dB ≥ 55</text>
+    <circle cx="1212" cy="820" r="5" fill="#5369E4"/><text x="1228" y="825">RFID tap sets isUnlocked + isTeacherPresent</text>
+    <circle cx="1212" cy="854" r="5" fill="#5369E4"/><text x="1228" y="859">Button clears both flags (re-arms alerts)</text>
+  </g>
+
+  <!-- ================= CONNECTORS ================= -->
+  <!-- sound sensor AO -> GPIO 0 -->
+  <path d="M 424 316 H 506 V 343 H 580" fill="none" stroke="#F08A24" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <circle cx="424" cy="316" r="5" fill="#F08A24"/>
+  <!-- button -> GPIO 3 -->
+  <path d="M 424 535 H 520 V 419 H 580" fill="none" stroke="#1E9E6A" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <circle cx="424" cy="535" r="5" fill="#1E9E6A"/>
+  <!-- noise LED -> GPIO 1 -->
+  <path d="M 424 655 H 534 V 381 H 580" fill="none" stroke="#EF4444" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <circle cx="424" cy="655" r="5" fill="#EF4444"/>
+  <!-- rfid LED -> GPIO 4 -->
+  <path d="M 424 875 H 548 V 457 H 580" fill="none" stroke="#F08A24" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <circle cx="424" cy="875" r="5" fill="#F08A24"/>
+
+  <!-- RC522 rows -> board right pins (GPIO 8, 20, 9, 6, 5) -->
+  <path d="M 1176 298 H 1158 V 343 H 1020" fill="none" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <path d="M 1176 450 H 1146 V 381 H 1020" fill="none" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <path d="M 1176 336 H 1134 V 419 H 1020" fill="none" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <path d="M 1176 374 H 1122 V 457 H 1020" fill="none" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <path d="M 1176 412 H 1110 V 495 H 1020" fill="none" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)" stroke-linejoin="round"/>
+  <g fill="#5369E4">
+    <circle cx="1176" cy="298" r="5"/><circle cx="1176" cy="450" r="5"/><circle cx="1176" cy="336" r="5"/><circle cx="1176" cy="374" r="5"/><circle cx="1176" cy="412" r="5"/>
+  </g>
+  <!-- power status dot -->
+  <circle cx="1012" cy="493" r="5" fill="#EF4444"/>
+  <path d="M 1012 493 H 1176" fill="none" stroke="#EF4444" stroke-width="3" stroke-dasharray="7 6"/>
+</svg>

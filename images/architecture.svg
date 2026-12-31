@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F8FE"/>
+      <stop offset="100%" stop-color="#EEF1FD"/>
+    </linearGradient>
+    <linearGradient id="indigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5369E4"/>
+      <stop offset="100%" stop-color="#2E3B8E"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1F2A5E" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5369E4"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#F08A24"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1E9E6A"/>
+    </marker>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <g opacity="0.35">
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#C9D1F5"/>
+    </pattern>
+    <rect width="1600" height="900" fill="url(#dots)"/>
+  </g>
+
+  <text x="64" y="74" font-size="38" font-weight="700" fill="#1B2559">System Architecture</text>
+  <text x="64" y="106" font-size="19" fill="#5A6785">ESP32 edge sensing → Firebase cloud → Flutter role-based dashboard</text>
+
+  <!-- Layer labels -->
+  <g font-size="14" font-weight="700" letter-spacing="2" fill="#7A87AB">
+    <text x="64" y="160">EDGE DEVICE</text>
+    <text x="596" y="160">CLOUD (FIREBASE)</text>
+    <text x="1140" y="160">FLUTTER APP</text>
+  </g>
+  <line x1="64" y1="172" x2="556" y2="172" stroke="#C9D1F5" stroke-width="2"/>
+  <line x1="596" y1="172" x2="1100" y2="172" stroke="#C9D1F5" stroke-width="2"/>
+  <line x1="1140" y1="172" x2="1536" y2="172" stroke="#C9D1F5" stroke-width="2"/>
+
+  <!-- ================= EDGE / ESP32 CARD ================= -->
+  <g filter="url(#shadow)">
+    <rect x="64" y="200" width="492" height="560" rx="24" fill="#FFFFFF"/>
+  </g>
+  <rect x="64" y="200" width="492" height="76" rx="24" fill="#1B2559"/>
+  <rect x="64" y="244" width="492" height="32" fill="#1B2559"/>
+  <text x="92" y="246" font-size="22" font-weight="700" fill="#FFFFFF">ESP32 Edge Unit</text>
+  <text x="92" y="264" font-size="13" fill="#B8C3F2">Firmware v2 · “hardware” sketch</text>
+  <!-- chip icon -->
+  <g transform="translate(462,216)">
+    <rect x="0" y="0" width="44" height="44" rx="10" fill="#2E3B8E"/>
+    <rect x="11" y="11" width="22" height="22" rx="4" fill="none" stroke="#8FA2FF" stroke-width="2.5"/>
+    <g stroke="#8FA2FF" stroke-width="2.5" stroke-linecap="round">
+      <line x1="-6" y1="12" x2="4" y2="12"/><line x1="-6" y1="22" x2="4" y2="22"/><line x1="-6" y1="32" x2="4" y2="32"/>
+      <line x1="40" y1="12" x2="50" y2="12"/><line x1="40" y1="22" x2="50" y2="22"/><line x1="40" y1="32" x2="50" y2="32"/>
+    </g>
+  </g>
+
+  <!-- sensors -->
+  <g font-size="16">
+    <!-- sound sensor -->
+    <rect x="92" y="302" width="196" height="92" rx="16" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <circle cx="128" cy="348" r="18" fill="#5369E4"/>
+    <path d="M121 348 a7 7 0 0 1 14 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M116 348 a12 12 0 0 1 24 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <text x="158" y="341" font-weight="700" fill="#1B2559">Sound Sensor</text>
+    <text x="158" y="363" font-size="13" fill="#5A6785">Analog · GPIO 0</text>
+
+    <!-- RFID -->
+    <rect x="304" y="302" width="224" height="92" rx="16" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <rect x="322" y="330" width="36" height="36" rx="8" fill="#F08A24"/>
+    <path d="M332 342 h16 v12 h-16 z M332 338 h16 M336 354 v4 M344 354 v4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    <text x="372" y="341" font-weight="700" fill="#1B2559">RC522 RFID</text>
+    <text x="372" y="363" font-size="13" fill="#5A6785">Teacher tap-in · SPI</text>
+
+    <!-- button -->
+    <rect x="92" y="410" width="196" height="92" rx="16" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <circle cx="128" cy="456" r="18" fill="#1E9E6A"/>
+    <circle cx="128" cy="456" r="6" fill="#fff"/>
+    <text x="158" y="449" font-weight="700" fill="#1B2559">Exit Button</text>
+    <text x="158" y="471" font-size="13" fill="#5A6785">GPIO 3 · re-arm</text>
+
+    <!-- LEDs -->
+    <rect x="304" y="410" width="224" height="92" rx="16" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <circle cx="338" cy="456" r="15" fill="#EF4444"/>
+    <circle cx="332" cy="450" r="5" fill="#FFD1D1"/>
+    <circle cx="366" cy="456" r="15" fill="#22C55E"/>
+    <circle cx="360" cy="450" r="5" fill="#CFFFE0"/>
+    <text x="392" y="449" font-weight="700" fill="#1B2559">Status LEDs</text>
+    <text x="392" y="471" font-size="13" fill="#5A6785">GPIO 1 · GPIO 4</text>
+  </g>
+
+  <!-- logic box -->
+  <rect x="92" y="528" width="436" height="200" rx="16" fill="#1B2559"/>
+  <text x="116" y="562" font-size="15" font-weight="700" fill="#FFFFFF">ON-DEVICE LOGIC (LOOP)</text>
+  <g font-size="14" fill="#D6DDFB">
+    <text x="116" y="594">1 · Sample 50 ms window → peak-to-peak → dB (30–100)</text>
+    <text x="116" y="622">2 · Publish to RTDB at most once per second</text>
+    <text x="116" y="650">3 · Sound LED ON when dB ≥ 55 (instant, local)</text>
+    <text x="116" y="678">4 · Locked: wait for RFID tap → isUnlocked = true</text>
+    <text x="116" y="706">5 · Unlocked: wait for button → isUnlocked = false</text>
+  </g>
+
+  <!-- ================= FIREBASE CARD ================= -->
+  <g filter="url(#shadow)">
+    <rect x="596" y="200" width="504" height="560" rx="24" fill="#FFFFFF"/>
+  </g>
+  <!-- RTDB card -->
+  <rect x="620" y="228" width="456" height="256" rx="18" fill="#FFF8EE" stroke="#F6D9B4"/>
+  <g transform="translate(644,250)">
+    <rect width="42" height="42" rx="11" fill="#F08A24"/>
+    <ellipse cx="21" cy="12" rx="11" ry="4.5" fill="#fff"/>
+    <path d="M10 12 v9 c0 2.5 5 4.5 11 4.5 s11 -2 11 -4.5 v-9" fill="none" stroke="#fff" stroke-width="2.4"/>
+    <path d="M10 21 v9 c0 2.5 5 4.5 11 4.5 s11 -2 11 -4.5 v-9" fill="none" stroke="#fff" stroke-width="2.4"/>
+  </g>
+  <text x="700" y="268" font-size="20" font-weight="700" fill="#1B2559">Realtime Database</text>
+  <text x="700" y="290" font-size="13" fill="#8A6A3E">low-latency live state</text>
+  <g font-family="Consolas, 'Courier New', monospace" font-size="13.5">
+    <text x="644" y="336" fill="#8A6A3E">/classroom_status/S6_CS_B</text>
+    <text x="660" y="362" fill="#1B2559">├─ <tspan font-weight="700">decibels</tspan> : int</text>
+    <text x="660" y="386" fill="#1B2559">├─ <tspan font-weight="700">isTeacherPresent</tspan> : bool</text>
+    <text x="660" y="410" fill="#1B2559">└─ <tspan font-weight="700">isUnlocked</tspan> : bool</text>
+  </g>
+  <rect x="644" y="432" width="408" height="34" rx="9" fill="#FDECD8"/>
+  <text x="660" y="454" font-size="13" fill="#8A6A3E">Written by ESP32 · read as a live stream by the app</text>
+
+  <!-- Firestore card -->
+  <rect x="620" y="508" width="456" height="228" rx="18" fill="#F1FBF6" stroke="#C8EBD9"/>
+  <g transform="translate(644,530)">
+    <rect width="42" height="42" rx="11" fill="#1E9E6A"/>
+    <path d="M10 14 h22 l-6 -6 M32 28 h-22 l6 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="700" y="548" font-size="20" font-weight="700" fill="#1B2559">Cloud Firestore</text>
+  <text x="700" y="570" font-size="13" fill="#3F7A60">configuration, users &amp; history</text>
+  <g font-size="13.5" fill="#1B2559">
+    <rect x="644" y="590" width="200" height="34" rx="9" fill="#E2F5EC"/><text x="658" y="612" font-family="Consolas, monospace">users</text>
+    <rect x="856" y="590" width="196" height="34" rx="9" fill="#E2F5EC"/><text x="870" y="612" font-family="Consolas, monospace">faculty</text>
+    <rect x="644" y="634" width="200" height="34" rx="9" fill="#E2F5EC"/><text x="658" y="656" font-family="Consolas, monospace">timetable</text>
+    <rect x="856" y="634" width="196" height="34" rx="9" fill="#E2F5EC"/><text x="870" y="656" font-family="Consolas, monospace">management_alerts</text>
+    <rect x="644" y="678" width="408" height="34" rx="9" fill="#E2F5EC"/><text x="658" y="700" font-family="Consolas, monospace">system_settings/config  { alert2_thresh, alert3_thresh }</text>
+  </g>
+
+  <!-- ================= APP CARD ================= -->
+  <g filter="url(#shadow)">
+    <rect x="1140" y="200" width="396" height="560" rx="24" fill="#FFFFFF"/>
+  </g>
+  <rect x="1140" y="200" width="396" height="76" rx="24" fill="url(#indigo)"/>
+  <rect x="1140" y="244" width="396" height="32" fill="#3A4BB5"/>
+  <text x="1168" y="246" font-size="22" font-weight="700" fill="#FFFFFF">Flutter App</text>
+  <text x="1168" y="264" font-size="13" fill="#D5DCFA">Android · Dart · Material 3</text>
+  <!-- phone icon -->
+  <g transform="translate(1474,216)">
+    <rect x="0" y="0" width="30" height="46" rx="7" fill="#2E3B8E" stroke="#8FA2FF" stroke-width="2"/>
+    <line x1="11" y1="39" x2="19" y2="39" stroke="#8FA2FF" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+
+  <g font-size="14.5" fill="#1B2559">
+    <rect x="1164" y="302" width="348" height="54" rx="13" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <text x="1182" y="325" font-weight="700">Role-based login</text>
+    <text x="1182" y="344" font-size="12.5" fill="#5A6785">Teacher · HOD · SuperAdmin</text>
+
+    <rect x="1164" y="368" width="348" height="54" rx="13" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <text x="1182" y="391" font-weight="700">Live dashboard + fl_chart</text>
+    <text x="1182" y="410" font-size="12.5" fill="#5A6785">large dB readout, 30-sample sliding graph</text>
+
+    <rect x="1164" y="434" width="348" height="54" rx="13" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <text x="1182" y="457" font-weight="700">Alerts &amp; notifications</text>
+    <text x="1182" y="476" font-size="12.5" fill="#5A6785">vibration + local push · break-time pause</text>
+
+    <rect x="1164" y="500" width="348" height="54" rx="13" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <text x="1182" y="523" font-weight="700">Timetable &amp; faculty directory</text>
+    <text x="1182" y="542" font-size="12.5" fill="#5A6785">editable by Teacher / HOD</text>
+
+    <rect x="1164" y="566" width="348" height="54" rx="13" fill="#F1F4FF" stroke="#D5DCFA"/>
+    <text x="1182" y="589" font-weight="700">System control (SuperAdmin)</text>
+    <text x="1182" y="608" font-size="12.5" fill="#5A6785">threshold sliders · user management</text>
+  </g>
+  <rect x="1164" y="640" width="348" height="96" rx="14" fill="#1B2559"/>
+  <text x="1184" y="668" font-size="13" font-weight="700" fill="#FFFFFF">ALERT TIERS</text>
+  <circle cx="1190" cy="690" r="6" fill="#F08A24"/><text x="1206" y="695" font-size="13" fill="#D6DDFB">≥ 60 dB · critical alert (Teacher)</text>
+  <circle cx="1190" cy="716" r="6" fill="#EF4444"/><text x="1206" y="721" font-size="13" fill="#D6DDFB">≥ 80 dB · severe alert (Teacher / HOD)</text>
+
+  <!-- ================= ARROWS ================= -->
+  <!-- ESP32 -> RTDB -->
+  <path d="M 556 332 C 590 332 580 330 620 330" fill="none" stroke="#F08A24" stroke-width="4" marker-end="url(#arrowOrange)"/>
+  <text x="571" y="268" font-size="12.5" font-weight="700" fill="#B46A13" text-anchor="middle">Wi-Fi</text>
+  <text x="571" y="286" font-size="12" fill="#8A6A3E" text-anchor="middle">1 Hz</text>
+
+  <!-- RTDB -> App -->
+  <path d="M 1100 340 C 1122 340 1118 328 1140 328" fill="none" stroke="#F08A24" stroke-width="4" marker-end="url(#arrowOrange)"/>
+  <text x="1120" y="310" font-size="12.5" font-weight="700" fill="#B46A13" text-anchor="middle">live</text>
+  <text x="1120" y="358" font-size="12" fill="#8A6A3E" text-anchor="middle">stream</text>
+
+  <!-- App <-> Firestore -->
+  <path d="M 1140 622 C 1112 622 1122 620 1076 620" fill="none" stroke="#1E9E6A" stroke-width="4" marker-end="url(#arrowGreen)"/>
+  <path d="M 1076 650 C 1120 650 1112 650 1140 650" fill="none" stroke="#1E9E6A" stroke-width="4" marker-end="url(#arrowGreen)"/>
+  <text x="1108" y="606" font-size="12" font-weight="700" fill="#1E7A52" text-anchor="middle">read / write</text>
+
+  <!-- bottom note -->
+  <text x="800" y="838" font-size="15" fill="#5A6785" text-anchor="middle">Sound level is computed on the ESP32 as a relative dB estimate (peak-to-peak mapped 35–95 dB, constrained 30–100 dB).</text>
+  <text x="800" y="864" font-size="13" fill="#8A94B0" text-anchor="middle">ClassRoom Noise Monitoring System · Architecture overview</text>
+</svg>

@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="990" viewBox="0 0 1480 990" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F8FE"/>
+      <stop offset="100%" stop-color="#EEF1FD"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5369E4"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E04848"/>
+    </marker>
+    <marker id="arrOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#E07B12"/>
+    </marker>
+    <marker id="arrGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8792B0"/>
+    </marker>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#1F2A5E" flood-opacity="0.10"/>
+    </filter>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#C9D1F5"/>
+    </pattern>
+  </defs>
+
+  <rect width="1480" height="990" fill="url(#bg)"/>
+  <rect width="1480" height="990" fill="url(#dots)" opacity="0.35"/>
+
+  <text x="64" y="64" font-size="36" font-weight="700" fill="#1B2559">Alert Decision Flow</text>
+  <text x="64" y="94" font-size="18" fill="#5A6785">How the Flutter app turns each live RTDB snapshot into a notification</text>
+
+  <!-- ============ START / LISTENER ============ -->
+  <g filter="url(#shadow)">
+    <rect x="250" y="150" width="540" height="58" rx="16" fill="#1B2559"/>
+  </g>
+  <text x="520" y="176" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">ESP32 publishes snapshot to /classroom_status/S6_CS_B</text>
+  <text x="520" y="196" font-size="12.5" fill="#B8C3F2" text-anchor="middle">decibels · isUnlocked · isTeacherPresent</text>
+
+  <path d="M 520 208 V 246" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)"/>
+
+  <g filter="url(#shadow)">
+    <rect x="250" y="250" width="540" height="56" rx="16" fill="#FFFFFF" stroke="#D5DCFA"/>
+  </g>
+  <text x="520" y="274" font-size="16" font-weight="700" fill="#1B2559" text-anchor="middle">App receives live snapshot (Firebase RTDB stream)</text>
+  <text x="520" y="294" font-size="12.5" fill="#5A6785" text-anchor="middle">updates dashboard + runs alert listener</text>
+
+  <path d="M 520 306 V 336" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)"/>
+
+  <!-- ============ DIAMOND 1 ============ -->
+  <g filter="url(#shadow)">
+    <path d="M 520 342 L 780 410 L 520 478 L 260 410 Z" fill="#FFF8EE" stroke="#F0C58E" stroke-width="2.5"/>
+  </g>
+  <text x="520" y="404" font-size="16.5" font-weight="700" fill="#1B2559" text-anchor="middle">isUnlocked = true · break time ·</text>
+  <text x="520" y="426" font-size="16.5" font-weight="700" fill="#1B2559" text-anchor="middle">dB ≤ 0 — any true?</text>
+
+  <!-- YES -> muted -->
+  <path d="M 780 410 H 985" stroke="#8792B0" stroke-width="3.5" marker-end="url(#arrGray)"/>
+  <rect x="800" y="382" width="48" height="24" rx="12" fill="#E8ECF8"/>
+  <text x="824" y="399" font-size="13" font-weight="700" fill="#5A6785" text-anchor="middle">YES</text>
+  <g filter="url(#shadow)">
+    <rect x="990" y="364" width="420" height="92" rx="18" fill="#FFFFFF" stroke="#D5DCFA"/>
+  </g>
+  <circle cx="1022" cy="398" r="14" fill="#8792B0"/>
+  <path d="M 1015 398 h14 M 1022 391 v14" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" transform="rotate(45 1022 398)"/>
+  <text x="1046" y="394" font-size="16" font-weight="700" fill="#1B2559">Notifications muted</text>
+  <text x="1046" y="418" font-size="13" fill="#5A6785">Break time (10:30–10:45, 13:00–14:00) or teacher</text>
+  <text x="1046" y="438" font-size="13" fill="#5A6785">unlocked the room with RFID — dashboard keeps updating</text>
+
+  <!-- NO down -->
+  <path d="M 520 478 V 512" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)"/>
+  <rect x="532" y="482" width="42" height="24" rx="12" fill="#E8ECF8"/>
+  <text x="553" y="499" font-size="13" font-weight="700" fill="#5A6785" text-anchor="middle">NO</text>
+
+  <!-- ============ DIAMOND 2 (severe) ============ -->
+  <g filter="url(#shadow)">
+    <path d="M 520 514 L 780 582 L 520 650 L 260 582 Z" fill="#FDECEC" stroke="#F0A9A9" stroke-width="2.5"/>
+  </g>
+  <text x="520" y="576" font-size="17" font-weight="700" fill="#1B2559" text-anchor="middle">dB ≥ alert3 ?</text>
+  <text x="520" y="598" font-size="13.5" fill="#B42323" text-anchor="middle">default: 80 dB (severe)</text>
+
+  <!-- YES -> severe -->
+  <path d="M 780 582 H 985" stroke="#E04848" stroke-width="3.5" marker-end="url(#arrRed)"/>
+  <rect x="800" y="554" width="48" height="24" rx="12" fill="#FDECEC"/>
+  <text x="824" y="571" font-size="13" font-weight="700" fill="#B42323" text-anchor="middle">YES</text>
+  <g filter="url(#shadow)">
+    <rect x="990" y="532" width="420" height="104" rx="18" fill="#FDECEC" stroke="#F0A9A9"/>
+  </g>
+  <circle cx="1024" cy="568" r="16" fill="#E04848"/>
+  <path d="M 1024 558 v11 M 1024 576 v1.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <text x="1052" y="566" font-size="17" font-weight="800" fill="#9E1F1F">SEVERE ALERT</text>
+  <text x="1052" y="589" font-size="13" fill="#7A2A2A">Notification → Teacher, HOD, SuperAdmin</text>
+  <text x="1052" y="609" font-size="13" fill="#7A2A2A">Dashboard logs to Firestore management_alerts</text>
+  <text x="1052" y="627" font-size="12" fill="#9B5A5A">(room, level, timestamp) · shown in Recent Alerts</text>
+
+  <!-- NO down -->
+  <path d="M 520 650 V 684" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)"/>
+  <rect x="532" y="654" width="42" height="24" rx="12" fill="#E8ECF8"/>
+  <text x="553" y="671" font-size="13" font-weight="700" fill="#5A6785" text-anchor="middle">NO</text>
+
+  <!-- ============ DIAMOND 3 (critical) ============ -->
+  <g filter="url(#shadow)">
+    <path d="M 520 686 L 780 752 L 520 818 L 260 752 Z" fill="#FFF8EE" stroke="#F0C58E" stroke-width="2.5"/>
+  </g>
+  <text x="520" y="746" font-size="17" font-weight="700" fill="#1B2559" text-anchor="middle">dB ≥ alert2 ?</text>
+  <text x="520" y="768" font-size="13.5" fill="#A45F10" text-anchor="middle">default: 60 dB (critical)</text>
+
+  <!-- YES -> critical -->
+  <path d="M 780 752 H 985" stroke="#E07B12" stroke-width="3.5" marker-end="url(#arrOrange)"/>
+  <rect x="800" y="724" width="48" height="24" rx="12" fill="#FFF0DC"/>
+  <text x="824" y="741" font-size="13" font-weight="700" fill="#A45F10" text-anchor="middle">YES</text>
+  <g filter="url(#shadow)">
+    <rect x="990" y="698" width="420" height="104" rx="18" fill="#FFF8EE" stroke="#F0C58E"/>
+  </g>
+  <circle cx="1024" cy="734" r="16" fill="#E07B12"/>
+  <path d="M 1024 724 v11 M 1024 742 v1.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+  <text x="1052" y="732" font-size="17" font-weight="800" fill="#9A5410">CRITICAL ALERT</text>
+  <text x="1052" y="755" font-size="13" fill="#7A4A1E">Notification → Teacher</text>
+  <text x="1052" y="775" font-size="13" fill="#7A4A1E">Vibration (400 ms) → Teacher</text>
+  <text x="1052" y="793" font-size="12" fill="#9B7350">thresholds adjustable in System Control</text>
+
+  <!-- NO down -->
+  <path d="M 520 818 V 852" stroke="#5369E4" stroke-width="3.5" marker-end="url(#arr)"/>
+  <rect x="532" y="820" width="42" height="24" rx="12" fill="#E8ECF8"/>
+  <text x="553" y="837" font-size="13" font-weight="700" fill="#5A6785" text-anchor="middle">NO</text>
+
+  <g filter="url(#shadow)">
+    <rect x="250" y="856" width="540" height="62" rx="16" fill="#E4F7EC" stroke="#BFE5D2"/>
+  </g>
+  <circle cx="286" cy="887" r="13" fill="#1E9E6A"/>
+  <path d="M 280 887 l4 4 l8 -8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="310" y="883" font-size="16" font-weight="700" fill="#145A3D">Normal — no alert</text>
+  <text x="310" y="903" font-size="12.5" fill="#3F7A60">live dB readout and 30-point noise graph keep updating</text>
+
+  <!-- thresholds note -->
+  <text x="990" y="892" font-size="12.5" fill="#7A87AB">alert2_thresh / alert3_thresh live in Firestore:</text>
+  <text x="990" y="912" font-size="12.5" font-family="Consolas, monospace" fill="#5A6785">system_settings/config</text>
+</svg>

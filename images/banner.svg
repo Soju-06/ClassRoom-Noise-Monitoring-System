@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3B4CC0"/>
+      <stop offset="45%" stop-color="#5369E4"/>
+      <stop offset="100%" stop-color="#1B2559"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9BB0FF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#9BB0FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F08A24" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F08A24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EEF1FE"/>
+    </linearGradient>
+    <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5369E4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#5369E4" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#050A2A" flood-opacity="0.35"/>
+    </filter>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="600" fill="url(#bg)"/>
+  <rect width="1600" height="600" fill="url(#grid)"/>
+  <circle cx="1210" cy="300" r="380" fill="url(#glowA)"/>
+  <circle cx="1460" cy="110" r="240" fill="url(#glowB)"/>
+  <circle cx="70" cy="560" r="260" fill="url(#glowA)" opacity="0.5"/>
+
+  <!-- decorative sound waves from left edge bottom -->
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="2">
+    <circle cx="1540" cy="560" r="120"/>
+    <circle cx="1540" cy="560" r="190"/>
+    <circle cx="1540" cy="560" r="260"/>
+    <circle cx="1540" cy="560" r="330"/>
+  </g>
+
+  <!-- ===================== LEFT: TEXT ===================== -->
+  <g transform="translate(88, 92)">
+    <rect x="0" y="0" width="388" height="40" rx="20" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.28"/>
+    <circle cx="24" cy="20" r="6" fill="#F5A623"/>
+    <text x="42" y="26" font-size="16" font-weight="600" fill="#E6EBFF" letter-spacing="0.6">VJCET · CSE MINI PROJECT · 2026</text>
+
+    <text x="0" y="118" font-size="78" font-weight="800" fill="#FFFFFF" letter-spacing="-1.5">ClassRoom</text>
+    <text x="0" y="198" font-size="78" font-weight="800" fill="#FFFFFF" letter-spacing="-1.5">Noise Monitoring</text>
+    <text x="0" y="278" font-size="78" font-weight="800" fill="#FFC46B" letter-spacing="-1.5">System</text>
+
+    <text x="2" y="336" font-size="23" fill="#D5DCFA">Real-time decibel monitoring and smart alerts for quieter,</text>
+    <text x="2" y="368" font-size="23" fill="#D5DCFA">more focused classrooms — powered by ESP32, Firebase and Flutter.</text>
+
+    <!-- tech pills -->
+    <g font-size="17" font-weight="700">
+      <rect x="0" y="408" width="138" height="46" rx="23" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="69" y="437" fill="#FFFFFF" text-anchor="middle">ESP32</text>
+
+      <rect x="152" y="408" width="164" height="46" rx="23" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="234" y="437" fill="#FFFFFF" text-anchor="middle">Firebase</text>
+
+      <rect x="330" y="408" width="150" height="46" rx="23" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.25"/>
+      <text x="405" y="437" fill="#FFFFFF" text-anchor="middle">Flutter</text>
+
+      <rect x="494" y="408" width="142" height="46" rx="23" fill="#F08A24" fill-opacity="0.95"/>
+      <text x="565" y="437" fill="#FFFFFF" text-anchor="middle">IoT · RTDB</text>
+    </g>
+  </g>
+
+  <!-- ===================== RIGHT: PHONE MOCKUP ===================== -->
+  <g transform="translate(1088, 52)" filter="url(#soft)">
+    <!-- phone body -->
+    <rect x="0" y="0" width="330" height="560" rx="44" fill="#0E1638"/>
+    <rect x="12" y="12" width="306" height="536" rx="34" fill="url(#phone)"/>
+    <!-- notch -->
+    <rect x="115" y="24" width="100" height="20" rx="10" fill="#0E1638"/>
+
+    <!-- app bar -->
+    <text x="38" y="94" font-size="19" font-weight="800" fill="#1B2559">Dashboard</text>
+    <circle cx="286" cy="88" r="14" fill="#EEF1FE"/>
+    <g stroke="#5369E4" stroke-width="2.4" stroke-linecap="round">
+      <line x1="279" y1="84" x2="293" y2="84"/><line x1="279" y1="88" x2="293" y2="88"/><line x1="279" y1="92" x2="293" y2="92"/>
+    </g>
+
+    <!-- db card -->
+    <rect x="30" y="116" width="270" height="212" rx="24" fill="#FFFFFF" stroke="#E3E8FB"/>
+    <!-- sound icon -->
+    <circle cx="82" cy="158" r="20" fill="#5369E4"/>
+    <g stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none">
+      <line x1="82" y1="150" x2="82" y2="166"/>
+      <path d="M75 154 a9 9 0 0 0 0 8"/>
+      <path d="M89 154 a9 9 0 0 1 0 8"/>
+    </g>
+    <text x="112" y="164" font-size="14" font-weight="700" fill="#5A6785">LIVE NOISE LEVEL</text>
+    <text x="48" y="258" font-size="76" font-weight="800" fill="#5369E4" letter-spacing="-2">72<tspan font-size="30" font-weight="700" fill="#5A6785" letter-spacing="0"> dB</tspan></text>
+    <rect x="48" y="278" width="196" height="32" rx="16" fill="#E4F7EC"/>
+    <circle cx="66" cy="294" r="5" fill="#1E9E6A"/>
+    <text x="80" y="299" font-size="13.5" font-weight="700" fill="#14724B">FACULTY PRESENT</text>
+
+    <!-- chart card -->
+    <rect x="30" y="342" width="270" height="128" rx="22" fill="#FFFFFF" stroke="#E3E8FB"/>
+    <text x="46" y="368" font-size="12" font-weight="800" fill="#5A6785" letter-spacing="1">LAST 30 READINGS</text>
+    <!-- grid lines -->
+    <g stroke="#EDF0FC" stroke-width="1.5">
+      <line x1="46" y1="388" x2="284" y2="388"/>
+      <line x1="46" y1="412" x2="284" y2="412"/>
+      <line x1="46" y1="436" x2="284" y2="436"/>
+    </g>
+    <path d="M 46 432 L 70 424 L 92 428 L 114 410 L 136 416 L 158 398 L 180 404 L 202 386 L 224 394 L 246 382 L 268 392 L 284 384 L 284 452 L 46 452 Z" fill="url(#chartFill)"/>
+    <path d="M 46 432 L 70 424 L 92 428 L 114 410 L 136 416 L 158 398 L 180 404 L 202 386 L 224 394 L 246 382 L 268 392 L 284 384" fill="none" stroke="#5369E4" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="246" cy="382" r="5.5" fill="#FFFFFF" stroke="#5369E4" stroke-width="3"/>
+
+    <!-- bottom chips -->
+    <rect x="30" y="486" width="128" height="40" rx="20" fill="#FFF3E4"/>
+    <circle cx="52" cy="506" r="5" fill="#F08A24"/>
+    <text x="64" y="511" font-size="13" font-weight="700" fill="#A45F10">60 dB alert</text>
+    <rect x="170" y="486" width="130" height="40" rx="20" fill="#FDECEC"/>
+    <circle cx="192" cy="506" r="5" fill="#EF4444"/>
+    <text x="204" y="511" font-size="13" font-weight="700" fill="#B42323">80 dB severe</text>
+  </g>
+
+  <!-- sound wave arcs near phone -->
+  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-linecap="round">
+    <path d="M 1036 250 a 44 44 0 0 1 0 100" stroke-width="5"/>
+    <path d="M 1014 220 a 82 82 0 0 1 0 160" stroke-width="4" stroke-opacity="0.38"/>
+    <path d="M 992 190 a 120 120 0 0 1 0 220" stroke-width="3" stroke-opacity="0.22"/>
+  </g>
+
+  <!-- ESP32 chip badge floating left of phone -->
+  <g transform="translate(880, 404)" filter="url(#soft)">
+    <rect x="0" y="0" width="132" height="132" rx="28" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.35"/>
+    <rect x="34" y="34" width="64" height="64" rx="14" fill="#F08A24"/>
+    <rect x="50" y="50" width="32" height="32" rx="6" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+    <g stroke="#FFFFFF" stroke-width="3" stroke-linecap="round">
+      <line x1="20" y1="52" x2="30" y2="52"/><line x1="20" y1="66" x2="30" y2="66"/><line x1="20" y1="80" x2="30" y2="80"/>
+      <line x1="102" y1="52" x2="112" y2="52"/><line x1="102" y1="66" x2="112" y2="66"/><line x1="102" y1="80" x2="112" y2="80"/>
+      <line x1="52" y1="20" x2="52" y2="30"/><line x1="66" y1="20" x2="66" y2="30"/><line x1="80" y1="20" x2="80" y2="30"/>
+      <line x1="52" y1="102" x2="52" y2="112"/><line x1="66" y1="102" x2="66" y2="112"/><line x1="80" y1="102" x2="80" y2="112"/>
+    </g>
+    <text x="66" y="168" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">ESP32 + Sound Sensor</text>
+  </g>
+</svg>
