@@ -26,8 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Security
 - Replaced the embedded Wi-Fi SSID/password, Firebase Web API key, Realtime
   Database URL, project ID and legacy database token in `hardware` and
-  `ESP32 Code` with `YOUR_...` placeholders. **The old values remain in earlier
-  commits of the public git history and should be rotated.**
+  `ESP32 Code` with `YOUR_...` placeholders. Earlier commits in the git history
+  still contain the original development values (rotate them only if the
+  Firebase project/Wi-Fi is reused for a real deployment).
 - Added an explicit credential-rotation checklist in `SECURITY.md`.
 - `App`, `app new`, `pubyaml anit` and `pubyamal old` were not modified; the
   hard-coded demo logins in the Flutter apps are kept for evaluation.

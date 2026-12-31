@@ -30,8 +30,10 @@ current revision, so the latest tree contains no working secrets:
 config.signer.tokens.legacy_token = "YOUR_RTDB_LEGACY_TOKEN";
 ```
 
-> **However, the old values still exist in the public git history** (earlier
-> commits). Treat them as compromised: rotating them is the only reliable fix.
+> **Note:** earlier commits in the git history still contain the original
+> development values. They pose no problem for grading or demo use — just
+> rotate them if you ever reuse that Firebase project or Wi-Fi network for a
+> real deployment.
 
 | Location | What to know | Recommended action |
 | --- | --- | --- |

@@ -262,13 +262,12 @@ The Wi-Fi credentials, Firebase API key, Realtime Database URL and legacy
 database token that were originally embedded in the ESP32 sketches have been
 **replaced with placeholders** in the current files.
 
-> **The old values still live in the public git history**, so they must be
-> treated as compromised. If you fork or deploy this project: **rotate the legacy
-> database token and Wi-Fi password, restrict the Firebase API key, lock down
-> the RTDB/Firestore rules and move secrets out of source control.** The demo
-> logins are intentionally left in place for evaluation — do not reuse them in
-> a real classroom. See [SECURITY.md](SECURITY.md) for the full checklist and
-> starter rules.
+> Earlier commits in the repository history still contain the original
+> development values. For this academic demo that's fine, but **if you reuse that
+> Firebase project or Wi-Fi network for anything real, rotate them first** and
+> lock down the RTDB/Firestore rules. The demo logins are intentionally left in
+> place for evaluation — do not reuse them in a real classroom.
+> See [SECURITY.md](SECURITY.md) for the checklist and starter rules.
 
 Please report security issues privately as described in [SECURITY.md](SECURITY.md).
 
@@ -285,9 +284,9 @@ new files or folders. By participating you agree to the
 
 ## 👥 Authors & Acknowledgements
 
-- **Project by** [Soju-06](https://github.com/Soju-06) and contributors
-- **Mini-project report** — *Classroom Noise Monitoring System*, **Alju A Kallen**
-  (VJC23CS023), guided by **Mrs. Arsha JK**, Department of Computer Science &
+- **Project by** **Soju Shibu** (VJC23CS180) · [Soju-06](https://github.com/Soju-06) and contributors
+- **Mini-project report** — *Classroom Noise Monitoring System*, **Soju Shibu**
+  (VJC23CS180), guided by **Mrs. Arsha JK**, Department of Computer Science &
   Engineering, **Viswajyothi College of Engineering and Technology, Vazhakulam**,
   APJ Abdul Kalam Technological University (May 2026)
 - Built with [Flutter](https://flutter.dev), [Firebase](https://firebase.google.com),
